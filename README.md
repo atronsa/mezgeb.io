@@ -45,14 +45,20 @@ in [`wrangler.jsonc`](wrangler.jsonc). Its build settings:
 | Setting | Value |
 |---|---|
 | Build command | `pnpm run build` |
-| Deploy command | `npx wrangler@4.161.0 deploy` |
-| Preview command | `npx wrangler@4.161.0 versions upload` |
+| Deploy command | `pnpm exec wrangler deploy` |
+| Preview command | `pnpm exec wrangler versions upload` |
 | Root directory | *(empty: repo root)* |
 | Build variables | `NODE_VERSION=24`, `PNPM_VERSION=11.28.11`, `CI=true` |
 
 Keep `NODE_VERSION` and `PNPM_VERSION` in step with `.nvmrc` and
-`packageManager` in `package.json`. Wrangler is pinned in the commands
-because it is not a dependency of this repo.
+`packageManager` in `package.json`.
+
+Wrangler is a pinned dev dependency (root `package.json`), so the build
+uses the copy pnpm installed from the lockfile. Earlier the commands ran
+`npx wrangler@…`, which downloads Wrangler separately; a corrupted npm
+cache in Workers Builds then broke every preview build with `EINTEGRITY`.
+To upgrade Wrangler, change its version in `package.json` (the 14-day
+release age rule applies) and run `pnpm install`.
 
 `.github/workflows/site.yml` runs the same sync, type check and link check
 on every pull request, as a required check.
@@ -70,10 +76,10 @@ collects the list: nothing sends email yet.
 One-time setup, before the first deploy that includes the Worker:
 
 ```sh
-npx wrangler@4.161.0 login
-npx wrangler@4.161.0 d1 create mezgeb-subscribers      # copy the database_id it prints
+pnpm exec wrangler login
+pnpm exec wrangler d1 create mezgeb-subscribers      # copy the database_id it prints
 #   paste it into "database_id" in wrangler.jsonc
-npx wrangler@4.161.0 d1 migrations apply mezgeb-subscribers --remote
+pnpm exec wrangler d1 migrations apply mezgeb-subscribers --remote
 ```
 
 Run `d1 migrations apply ... --remote` again whenever a new file lands in
@@ -83,14 +89,14 @@ Try it locally (no Cloudflare account needed):
 
 ```sh
 pnpm build
-npx wrangler@4.161.0 d1 migrations apply mezgeb-subscribers --local
-npx wrangler@4.161.0 dev                                   # http://localhost:8787
+pnpm exec wrangler d1 migrations apply mezgeb-subscribers --local
+pnpm exec wrangler dev                                   # http://localhost:8787
 ```
 
 Read the list:
 
 ```sh
-npx wrangler@4.161.0 d1 execute mezgeb-subscribers --remote \
+pnpm exec wrangler d1 execute mezgeb-subscribers --remote \
   --command "SELECT email, created_at FROM subscribers WHERE unsubscribed_at IS NULL"
 ```
 
