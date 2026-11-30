@@ -1,0 +1,1191 @@
+---
+/**
+ * The home hero's live ledger: a journal window and Hana's phone.
+ *
+ * Entries post one by one, their lines fill in, totals balance, account
+ * balances move and each entry is hash-chained with a real SHA-256. Every
+ * few entries the phone goes offline, signs receipts against its voucher,
+ * comes back and settles each receipt exactly once (a replayed receipt is
+ * ignored). Visitors can flip the phone's network switch themselves.
+ *
+ * The first frame is rendered at build time and is complete on its own;
+ * with reduced motion the loop does not start, but the switch still works.
+ * Data and rules: src/data/ledger-demo.ts.
+ */
+import { createHash } from 'node:crypto';
+import Window from '../ui/Window.astro';
+import {
+  ACCOUNTS,
+  CURRENCY,
+  FIRST_ID,
+  GENESIS,
+  LINE_NAMES,
+  SEED,
+  VOUCHER_AMOUNT,
+  canonical,
+  codeOf,
+  fmt,
+  shortHash,
+  total,
+} from '../../data/ledger-demo';
+
+// Hash-chain the seed entries at build time, oldest first.
+let prev = GENESIS;
+const seeded = SEED.map((entry, i) => {
+  const id = FIRST_ID + i;
+  const hash = createHash('sha256').update(canonical(id, entry, prev)).digest('hex');
+  const row = { id, entry, prev, hash };
+  prev = hash;
+  return row;
+});
+const latest = seeded[seeded.length - 1]!;
+const journal = [...seeded].reverse();
+const tb = ACCOUNTS.filter((a) => a.side === 'dr').reduce((s, a) => s + a.balance, 0);
+---
+
+<div class="lv" data-live data-next-id={latest.id + 1} data-hash={latest.hash}>
+  <Window title={`journal · ${CURRENCY}`} class="lv-window">
+    <span slot="status" class="lv-status" data-status>
+      <i class="lv-led"></i><span data-status-text>Live</span>
+    </span>
+
+    <div class="lv-panes">
+      <aside class="lv-pane lv-accts" aria-label="Account balances">
+        <div class="lv-pane-h">Accounts <span class="lv-muted">{CURRENCY}</span></div>
+        <ul class="lv-acct-list">
+          {
+            ACCOUNTS.map((a) => (
+              <li data-acct={a.code}>
+                <code>{a.code}</code>
+                <span class="lv-acct-name">{a.name}</span>
+                <span class="lv-bal num" data-bal>{fmt(a.balance)}</span>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="lv-tb">
+          <div class="lv-tb-h">Trial balance</div>
+          <div class="lv-tb-row"><span>Debits</span><span class="num" data-tb-dr>{fmt(tb)}</span></div>
+          <div class="lv-tb-row"><span>Credits</span><span class="num" data-tb-cr>{fmt(tb)}</span></div>
+          <div class="lv-tb-ok">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>
+            Equal
+          </div>
+        </div>
+      </aside>
+
+      <div class="lv-pane lv-journal">
+        <div class="lv-pane-h">Journal <span class="lv-muted">newest first</span></div>
+        <ol class="lv-entries" data-entries>
+          {
+            journal.map((row, i) => (
+              <li class:list={['lv-entry', { 'lv-on': i === 0 }]}>
+                <div class="lv-t">
+                  <span>{row.entry.kind}</span>
+                  <span class="num">{fmt(total(row.entry.lines))}</span>
+                </div>
+                <div class="lv-s">{row.entry.note}</div>
+                <div class="lv-tags">
+                  <span class="lv-tag">E-{row.id}</span>
+                  <span class="lv-tag">{row.entry.lines.length} lines</span>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <div class="lv-pane lv-detail" aria-live="polite">
+        <div class="lv-d-top">
+          <div class="lv-d-titles">
+            <div class="lv-d-id" data-d-id>E-{latest.id}</div>
+            <h3 data-d-title>{latest.entry.kind}</h3>
+            <p data-d-note>{latest.entry.note}</p>
+          </div>
+          <span class="lv-ok lv-show" data-ok>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>
+            Balanced
+          </span>
+        </div>
+
+        <div class="lv-tbl">
+          <div class="lv-row lv-head"><span>Account</span><span>Debit</span><span>Credit</span></div>
+          <div class="lv-lines" data-lines>
+            {
+              latest.entry.lines.map((l) => (
+                <div class="lv-row">
+                  <span class="lv-acc">
+                    <code>{l.account}</code>
+                    <span>{LINE_NAMES[codeOf(l.account)]}</span>
+                  </span>
+                  <span class="lv-amt">{l.dr ? fmt(l.dr) : ''}</span>
+                  <span class="lv-amt">{l.cr ? fmt(l.cr) : ''}</span>
+                </div>
+              ))
+            }
+          </div>
+          <div class="lv-row lv-total">
+            <span>Total</span>
+            <span class="lv-amt" data-t-dr>{fmt(total(latest.entry.lines))}</span>
+            <span class="lv-amt" data-t-cr>{fmt(total(latest.entry.lines))}</span>
+          </div>
+        </div>
+
+        <dl class="lv-hash">
+          <dt>prev</dt><dd data-prev>{shortHash(latest.prev)}</dd>
+          <dt>sha-256</dt><dd data-hash-out>{shortHash(latest.hash)}</dd>
+          <dt>receipt</dt><dd>Ed25519 signed</dd>
+        </dl>
+
+        <div class="lv-tb-mini">
+          <span>Trial balance</span>
+          <span class="num"><span data-tb-dr>{fmt(tb)}</span> = <span data-tb-cr>{fmt(tb)}</span></span>
+        </div>
+      </div>
+    </div>
+  </Window>
+
+  <div class="lv-device" data-device>
+    <div class="lv-dev-top">
+      <div class="lv-dev-id">
+        <span class="lv-avatar" aria-hidden="true">H</span>
+        <div>
+          <div class="lv-dev-name">Hana's phone</div>
+          <div class="lv-dev-sub" data-dev-sub>Online · synced</div>
+        </div>
+      </div>
+      <button class="lv-switch" type="button" role="switch" aria-checked="true" aria-label="Hana's phone network" data-switch>
+        <span class="lv-track"><span class="lv-knob"></span></span>
+      </button>
+    </div>
+
+    <div class="lv-voucher">
+      <div class="lv-v-row">
+        <span>Voucher <code data-vch>vch-0001</code></span>
+        <span class="num"><span data-vch-left>{fmt(VOUCHER_AMOUNT)}</span> {CURRENCY}</span>
+      </div>
+      <div class="lv-vbar"><i data-vbar></i></div>
+    </div>
+
+    <div class="lv-rc-h"><span>Signed receipts</span><span class="num" data-rc-count>0</span></div>
+    <ol class="lv-receipts" data-receipts>
+      <li class="lv-empty">Switch the network off to pay without a signal.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+  import {
+    FIRST_ID,
+    LINE_NAMES,
+    OFFLINE_SPEND,
+    ONLINE,
+    VOUCHER_AMOUNT,
+    ACCOUNTS,
+    canonical,
+    codeOf,
+    fmt,
+    settlement,
+    shortHash,
+    total,
+    voucherIssued,
+    type Entry,
+    type Merchant,
+  } from '../../data/ledger-demo';
+
+  const root = document.querySelector<HTMLElement>('[data-live]');
+  if (root) start(root);
+
+  function start(root: HTMLElement) {
+    const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const $$ = (sel: string) => root.querySelectorAll<HTMLElement>(sel);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ---- State ---------------------------------------------------------
+    const balances = new Map(ACCOUNTS.map((a) => [a.code, { ...a }]));
+    let nextId = Number(root.dataset.nextId ?? FIRST_ID);
+    let lastHash = root.dataset.hash ?? '';
+    let online = true;
+    let voucherNo = 1;
+    let voucherLeft = VOUCHER_AMOUNT;
+    let onlineCursor = 0;
+    let spendCursor = 0;
+    let receiptNo = 0;
+    let duplicateShown = false;
+    type Receipt = { n: number; merchant: Merchant; amount: number; voucher: string; state: 'signed' | 'uploading' | 'settled' };
+    let receipts: Receipt[] = [];
+
+    // ---- Pausing: only animate while visible ---------------------------
+    let visible = true;
+    let waiters: (() => void)[] = [];
+    const updateVisible = (v: boolean) => {
+      visible = v && !document.hidden;
+      if (visible) {
+        waiters.forEach((w) => w());
+        waiters = [];
+      }
+    };
+    new IntersectionObserver(([e]) => updateVisible(!!e?.isIntersecting), { threshold: 0.15 }).observe(root);
+    document.addEventListener('visibilitychange', () => updateVisible(!document.hidden));
+
+    // A run is one script (the auto loop or a visitor's action). Starting a
+    // new run cancels the old one at its next pause.
+    class Cancelled extends Error {}
+    let runId = 0;
+    const sleep = async (run: number, ms: number) => {
+      await new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 250) : ms));
+      while (!visible) await new Promise<void>((r) => waiters.push(r));
+      if (run !== runId) throw new Cancelled();
+    };
+    const tick = (ms: number) => new Promise((r) => setTimeout(r, reduced ? 0 : ms));
+
+    // ---- Hashing -------------------------------------------------------
+    async function sha256(text: string) {
+      if (crypto?.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Insecure context (plain http): a stand-in so the demo still runs.
+      let h = 0x811c9dc5;
+      let out = '';
+      for (let round = 0; round < 8; round++) {
+        for (const c of text + round) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+        out += h.toString(16).padStart(8, '0');
+      }
+      return out;
+    }
+
+    // ---- Rendering -----------------------------------------------------
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const lineRow = (account: string, dr?: number, cr?: number) =>
+      `<div class="lv-row lv-in"><span class="lv-acc"><code>${esc(account)}</code><span>${esc(
+        LINE_NAMES[codeOf(account)] ?? '',
+      )}</span></span><span class="lv-amt">${dr ? fmt(dr) : ''}</span><span class="lv-amt">${cr ? fmt(cr) : ''}</span></div>`;
+
+    function addJournal(html: string, cls: string) {
+      const list = $('[data-entries]');
+      list.querySelectorAll('.lv-on').forEach((el) => el.classList.remove('lv-on'));
+      const li = document.createElement('li');
+      li.className = `lv-entry lv-new ${cls}`;
+      li.innerHTML = html;
+      list.prepend(li);
+      while (list.children.length > 5) list.lastElementChild!.remove();
+    }
+
+    function setBalances(changed: Set<string>) {
+      let dr = 0;
+      let cr = 0;
+      for (const a of balances.values()) (a.side === 'dr' ? (dr += a.balance) : (cr += a.balance));
+      for (const code of changed) {
+        const li = root.querySelector<HTMLElement>(`[data-acct="${code}"]`);
+        if (!li) continue;
+        li.querySelector('[data-bal]')!.textContent = fmt(balances.get(code)!.balance);
+        li.classList.remove('lv-flash');
+        void li.offsetWidth;
+        li.classList.add('lv-flash');
+      }
+      $$('[data-tb-dr]').forEach((el) => (el.textContent = fmt(dr)));
+      $$('[data-tb-cr]').forEach((el) => (el.textContent = fmt(cr)));
+    }
+
+    function countUp(els: HTMLElement[], to: number) {
+      if (reduced) {
+        els.forEach((el) => (el.textContent = fmt(to)));
+        return Promise.resolve();
+      }
+      return new Promise<void>((done) => {
+        const t0 = performance.now();
+        const step = (t: number) => {
+          const p = Math.min(1, (t - t0) / 450);
+          const v = Math.round(to * (1 - Math.pow(1 - p, 3)));
+          els.forEach((el) => (el.textContent = fmt(v)));
+          p < 1 ? requestAnimationFrame(step) : done();
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    // Posting is serialized: one entry animates at a time, and an entry
+    // that has started always finishes, so balances never half-update.
+    let chain: Promise<unknown> = Promise.resolve();
+    const post = (e: Entry) => {
+      const p = chain.then(() => doPost(e));
+      chain = p.catch(() => {});
+      return p;
+    };
+
+    async function doPost(e: Entry) {
+      const id = nextId++;
+      const prev = lastHash;
+      const hash = await sha256(canonical(id, e, prev));
+      lastHash = hash;
+      const sum = total(e.lines);
+
+      addJournal(
+        `<div class="lv-t"><span>${esc(e.kind)}</span><span class="num">${fmt(sum)}</span></div>
+         <div class="lv-s">${esc(e.note)}</div>
+         <div class="lv-tags"><span class="lv-tag">E-${id}</span><span class="lv-tag">${e.lines.length} lines</span></div>`,
+        'lv-on',
+      );
+
+      $('[data-ok]').classList.remove('lv-show');
+      $('[data-d-id]').textContent = `E-${id}`;
+      $('[data-d-title]').textContent = e.kind;
+      $('[data-d-note]').textContent = e.note;
+      const lines = $('[data-lines]');
+      lines.innerHTML = '';
+      const tDr = $('[data-t-dr]');
+      const tCr = $('[data-t-cr]');
+      tDr.textContent = tCr.textContent = fmt(0);
+      $('[data-prev]').textContent = shortHash(prev);
+      $('[data-hash-out]').textContent = '…';
+
+      for (const l of e.lines) {
+        await tick(240);
+        lines.insertAdjacentHTML('beforeend', lineRow(l.account, l.dr, l.cr));
+      }
+      await tick(160);
+      await countUp([tDr, tCr], sum);
+
+      const out = $('[data-hash-out]');
+      out.textContent = shortHash(hash);
+      out.classList.remove('lv-typed');
+      void out.offsetWidth;
+      out.classList.add('lv-typed');
+      $('[data-ok]').classList.add('lv-show');
+
+      const changed = new Set<string>();
+      for (const l of e.lines) {
+        const a = balances.get(codeOf(l.account));
+        if (!a) continue;
+        const dr = l.dr ?? 0;
+        const cr = l.cr ?? 0;
+        a.balance += a.side === 'dr' ? dr - cr : cr - dr;
+        changed.add(a.code);
+      }
+      setBalances(changed);
+      await tick(300);
+    }
+
+    // ---- Phone ---------------------------------------------------------
+    const voucherId = () => `vch-${String(voucherNo).padStart(4, '0')}`;
+
+    function renderPhone() {
+      const queued = receipts.filter((r) => r.state !== 'settled').length;
+      root.classList.toggle('lv-offline', !online);
+      $('[data-switch]').setAttribute('aria-checked', String(online));
+      $('[data-dev-sub]').textContent = online
+        ? queued
+          ? `Online · syncing ${queued}`
+          : 'Online · synced'
+        : `Offline · ${queued} waiting to sync`;
+      $('[data-status]').classList.toggle('lv-warn', !online);
+      $('[data-status-text]').textContent = online ? 'Live' : '1 device offline';
+      $('[data-vch]').textContent = voucherId();
+      $('[data-vch-left]').textContent = fmt(voucherLeft);
+      $('[data-vbar]').style.transform = `scaleX(${voucherLeft / VOUCHER_AMOUNT})`;
+      $('[data-rc-count]').textContent = String(receipts.length);
+    }
+
+    function renderReceipts() {
+      const list = $('[data-receipts]');
+      if (!receipts.length) {
+        list.innerHTML = `<li class="lv-empty">Switch the network off to pay without a signal.</li>`;
+        return;
+      }
+      const label = { signed: 'signed', uploading: 'syncing', settled: 'settled' } as const;
+      list.innerHTML = receipts
+        .map(
+          (r) =>
+            `<li class="lv-rc lv-${r.state}" data-n="${r.n}"><span class="lv-rc-n">#${r.n}</span><span class="lv-rc-m">${esc(
+              r.merchant.name,
+            )}</span><span class="num">${fmt(r.amount)}</span><span class="lv-rc-s">${label[r.state]}</span></li>`,
+        )
+        .join('');
+    }
+
+    function setOnline(v: boolean) {
+      online = v;
+      renderPhone();
+    }
+
+    /** Spend once offline. Returns false when the voucher cannot cover it. */
+    function spend() {
+      const s = OFFLINE_SPEND[spendCursor % OFFLINE_SPEND.length]!;
+      if (s.amount > voucherLeft) return false;
+      spendCursor++;
+      voucherLeft -= s.amount;
+      receipts.push({ n: ++receiptNo, merchant: s.merchant, amount: s.amount, voucher: voucherId(), state: 'signed' });
+      renderReceipts();
+      renderPhone();
+      root.querySelector(`[data-n="${receiptNo}"]`)?.classList.add('lv-pop');
+      return true;
+    }
+
+    async function sync(run: number) {
+      for (const r of receipts) {
+        if (r.state !== 'signed') continue;
+        await sleep(run, 650);
+        r.state = 'uploading';
+        renderReceipts();
+        renderPhone();
+        await post(settlement(r.voucher, r.n, r.merchant, r.amount));
+        r.state = 'settled';
+        renderReceipts();
+        renderPhone();
+
+        // Once per visit: replay the second receipt to show it is ignored.
+        if (r.n === 2 && !duplicateShown) {
+          duplicateShown = true;
+          await sleep(run, 700);
+          addJournal(
+            `<div class="lv-t"><span>Receipt #2 uploaded again</span><span class="lv-ignored">ignored</span></div>
+             <div class="lv-s">Already settled once (INV-20). Nothing posted.</div>`,
+            'lv-dup',
+          );
+          root.querySelector('[data-n="2"]')?.classList.add('lv-replayed');
+        }
+      }
+    }
+
+    async function newVoucher() {
+      voucherNo++;
+      await post(voucherIssued('hana', 'Hana', voucherId(), VOUCHER_AMOUNT));
+      voucherLeft = VOUCHER_AMOUNT;
+      receipts = [];
+      spendCursor = 0;
+      renderReceipts();
+      renderPhone();
+    }
+
+    // ---- Scripts -------------------------------------------------------
+    async function offlineRound(run: number) {
+      setOnline(false);
+      for (let i = 0; i < 3; i++) {
+        await sleep(run, 1500);
+        if (!spend()) break;
+      }
+      await sleep(run, 1400);
+      setOnline(true);
+      await sync(run);
+    }
+
+    async function onlineRound(run: number) {
+      for (let i = 0; i < 3; i++) {
+        await sleep(run, 2300);
+        await post(ONLINE[onlineCursor++ % ONLINE.length]!);
+      }
+      await sleep(run, 1800);
+      await newVoucher();
+    }
+
+    async function autoLoop(run: number, startOffline = true) {
+      try {
+        if (!startOffline) await onlineRound(run);
+        for (;;) {
+          await sleep(run, 2200);
+          await offlineRound(run);
+          await onlineRound(run);
+        }
+      } catch (err) {
+        if (!(err instanceof Cancelled)) throw err;
+      }
+    }
+
+    // A visitor flips the switch: stop the auto script and follow them.
+    async function visitor(run: number, goOnline: boolean) {
+      try {
+        setOnline(goOnline);
+        if (!goOnline) {
+          for (let i = 0; i < 4; i++) {
+            await sleep(run, 1300);
+            if (!spend()) {
+              $('[data-dev-sub]').textContent = 'Voucher spent · switch back online';
+              break;
+            }
+          }
+          return; // stay offline until they switch back
+        }
+        await sync(run);
+        await sleep(run, 3500);
+        if (voucherLeft < VOUCHER_AMOUNT / 2) await newVoucher();
+        if (!reduced) autoLoop(run, false);
+      } catch (err) {
+        if (!(err instanceof Cancelled)) throw err;
+      }
+    }
+
+    $('[data-switch]').addEventListener('click', () => {
+      const run = ++runId;
+      visitor(run, !online);
+    });
+
+    renderPhone();
+    if (!reduced) autoLoop(runId);
+  }
+</script>
+
+<style is:global>
+  /* Global because the script builds parts of this markup at runtime. */
+  .lv {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 24px;
+    align-items: center;
+    max-width: 100%;
+    margin: clamp(48px, 6vw, 72px) auto 0;
+    text-align: left;
+    font-size: 13.5px;
+  }
+  .lv .num,
+  .lv-amt {
+    font-variant-numeric: tabular-nums;
+  }
+  .lv code {
+    font-family: var(--mz-mono);
+  }
+  .lv-muted {
+    color: var(--mz-faint);
+    font-weight: 400;
+    font-size: 11.5px;
+  }
+
+  /* Status in the window chrome */
+  .lv-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 2px 10px 2px 8px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    color: var(--mz-muted);
+  }
+  .lv-led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mz-ok);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mz-ok) 60%, transparent);
+    animation: lv-pulse 2s infinite;
+  }
+  .lv-status.lv-warn .lv-led {
+    background: var(--mz-warn);
+    animation: none;
+  }
+  @keyframes lv-pulse {
+    70% {
+      box-shadow: 0 0 0 6px transparent;
+    }
+  }
+
+  /* Panes */
+  .lv-panes {
+    display: grid;
+    grid-template-columns: 230px 280px minmax(0, 1fr);
+    height: 610px;
+  }
+  .lv-pane {
+    min-width: 0;
+    border-right: 1px solid var(--mz-line);
+    overflow: hidden;
+  }
+  .lv-pane:last-child {
+    border-right: 0;
+  }
+  .lv-pane-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--mz-line);
+    font-weight: 600;
+  }
+
+  /* Accounts */
+  .lv-accts {
+    display: flex;
+    flex-direction: column;
+  }
+  .lv-acct-list {
+    list-style: none;
+    margin: 0;
+    padding: 10px 0;
+  }
+  .lv-acct-list li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 8px;
+    row-gap: 2px;
+    padding: 12px 18px;
+    transition: background-color 0.6s;
+  }
+  .lv-acct-list code {
+    font-size: 11px;
+    color: var(--mz-faint);
+    padding-top: 1px;
+  }
+  .lv-acct-name {
+    color: var(--mz-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lv-bal {
+    grid-column: 2;
+    font-weight: 600;
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+  }
+  .lv-flash {
+    animation: lv-flash 1.2s var(--mz-ease);
+  }
+  @keyframes lv-flash {
+    0% {
+      background: color-mix(in srgb, var(--mz-fg) 9%, transparent);
+    }
+  }
+  .lv-tb {
+    margin-top: auto;
+    padding: 16px 18px 18px;
+    border-top: 1px solid var(--mz-line);
+    background: var(--mz-subtle);
+  }
+  .lv-tb-h {
+    margin-bottom: 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mz-faint);
+  }
+  .lv-tb-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mz-mono);
+    font-size: 12px;
+  }
+  .lv-tb-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    color: var(--mz-ok);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  .lv-tb-ok svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Journal */
+  .lv-entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .lv-entry {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--mz-line);
+  }
+  .lv-entry.lv-on {
+    background: var(--mz-subtle);
+    box-shadow: inset 2px 0 0 var(--mz-fg);
+  }
+  .lv-entry.lv-new {
+    animation: lv-slide 0.55s var(--mz-ease);
+  }
+  @keyframes lv-slide {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  .lv-t {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .lv-s {
+    margin-top: 4px;
+    color: var(--mz-muted);
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lv-tags {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .lv-tag {
+    padding: 0 8px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    color: var(--mz-muted);
+    font-size: 11px;
+    font-family: var(--mz-mono);
+  }
+  .lv-dup {
+    background: repeating-linear-gradient(-45deg, transparent 0 6px, var(--mz-subtle) 6px 12px);
+  }
+  .lv-dup .lv-t span:first-child {
+    color: var(--mz-muted);
+  }
+  .lv-ignored {
+    padding: 0 8px;
+    border: 1px dashed var(--mz-faint);
+    border-radius: 999px;
+    color: var(--mz-muted);
+    font-weight: 500;
+    font-size: 11px;
+  }
+
+  /* Entry detail */
+  .lv-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 28px 30px;
+  }
+  .lv-d-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .lv-d-titles {
+    min-width: 0;
+  }
+  .lv-d-id {
+    font-family: var(--mz-mono);
+    font-size: 11.5px;
+    color: var(--mz-faint);
+  }
+  .lv-detail h3 {
+    margin-top: 4px;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .lv-detail p {
+    margin-top: 2px;
+  }
+  .lv-detail p {
+    color: var(--mz-muted);
+    font-size: 12.5px;
+  }
+  .lv-ok {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    border: 1px solid color-mix(in srgb, var(--mz-ok) 40%, var(--mz-line));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--mz-ok) 9%, transparent);
+    color: var(--mz-ok);
+    font-weight: 500;
+    font-size: 12px;
+    opacity: 0;
+    transform: scale(0.92);
+    transition:
+      opacity 0.25s,
+      transform 0.35s var(--mz-ease);
+  }
+  .lv-ok.lv-show {
+    opacity: 1;
+    transform: none;
+  }
+  .lv-ok svg {
+    width: 13px;
+    height: 13px;
+  }
+  .lv-tbl {
+    border: 1px solid var(--mz-line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .lv-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px 96px;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+  }
+  .lv-lines {
+    min-height: calc(3 * 59px);
+  }
+  .lv-head {
+    padding-block: 10px;
+    color: var(--mz-faint);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .lv-head span:not(:first-child),
+  .lv-amt {
+    text-align: right;
+  }
+  .lv-amt {
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+  }
+  .lv-acc {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+  }
+  .lv-acc code {
+    font-size: 11.5px;
+    color: var(--mz-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lv-acc span {
+    overflow-wrap: anywhere;
+  }
+  .lv-row.lv-in {
+    animation: lv-row 0.4s var(--mz-ease);
+  }
+  @keyframes lv-row {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
+  .lv-total {
+    border-bottom: 0;
+    background: var(--mz-subtle);
+    font-weight: 600;
+  }
+  .lv-hash {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 16px;
+    margin: 0;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: var(--mz-subtle);
+    font-family: var(--mz-mono);
+    font-size: 11.5px;
+  }
+  .lv-hash dt {
+    color: var(--mz-faint);
+  }
+  .lv-hash dd {
+    margin: 0;
+    color: var(--mz-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lv-typed {
+    animation: lv-typed 0.6s steps(14);
+  }
+  @keyframes lv-typed {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  .lv-tb-mini {
+    display: none;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--mz-mono);
+    font-size: 11.5px;
+    color: var(--mz-muted);
+  }
+
+  /* Hana's phone */
+  .lv-device {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid var(--mz-line);
+    border-radius: 28px;
+    background: var(--mz-surface);
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--mz-subtle) 60%, transparent),
+      var(--mz-shadow);
+    transition: background-color 0.4s;
+  }
+  .lv-offline .lv-device {
+    background: color-mix(in srgb, var(--mz-subtle) 70%, var(--mz-surface));
+  }
+  .lv-dev-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .lv-dev-id {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .lv-avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--mz-fg);
+    color: var(--mz-bg);
+    font-weight: 600;
+  }
+  .lv-dev-name {
+    font-weight: 600;
+  }
+  .lv-dev-sub {
+    color: var(--mz-muted);
+    font-size: 12px;
+    transition: color 0.3s;
+  }
+  .lv-offline .lv-dev-sub {
+    color: var(--mz-warn);
+  }
+  .lv-switch {
+    flex: none;
+    padding: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .lv-track {
+    display: block;
+    position: relative;
+    width: 46px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--mz-fg);
+    transition: background-color 0.3s;
+  }
+  .lv-knob {
+    position: absolute;
+    top: 3px;
+    left: 23px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--mz-bg);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    transition: left 0.3s var(--mz-ease);
+  }
+  .lv-switch[aria-checked='false'] .lv-track {
+    background: var(--mz-line);
+  }
+  .lv-switch[aria-checked='false'] .lv-knob {
+    left: 3px;
+  }
+  .lv-voucher {
+    padding: 16px;
+    border: 1px solid var(--mz-line);
+    border-radius: 14px;
+  }
+  .lv-v-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--mz-muted);
+  }
+  .lv-v-row .num {
+    color: var(--mz-fg);
+    font-weight: 600;
+  }
+  .lv-vbar {
+    height: 4px;
+    margin-top: 10px;
+    border-radius: 99px;
+    background: var(--mz-subtle);
+    overflow: hidden;
+  }
+  .lv-vbar i {
+    display: block;
+    height: 100%;
+    background: var(--mz-fg);
+    transform-origin: left;
+    transition: transform 0.6s var(--mz-ease);
+  }
+  .lv-rc-h {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mz-faint);
+  }
+  .lv-receipts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 190px;
+  }
+  .lv-empty {
+    display: grid;
+    place-items: center;
+    min-height: 190px;
+    padding: 12px;
+    border: 1px dashed var(--mz-line);
+    border-radius: 12px;
+    color: var(--mz-faint);
+    text-align: center;
+    font-size: 12.5px;
+  }
+  .lv-rc {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 12px;
+    border: 1px solid var(--mz-line);
+    border-radius: 12px;
+    background: var(--mz-surface);
+  }
+  .lv-rc.lv-pop {
+    animation: lv-pop 0.45s var(--mz-ease);
+  }
+  @keyframes lv-pop {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.97);
+    }
+  }
+  .lv-rc-n {
+    font-family: var(--mz-mono);
+    color: var(--mz-faint);
+    font-size: 11.5px;
+  }
+  .lv-rc-m {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lv-rc .num {
+    font-family: var(--mz-mono);
+    font-size: 12px;
+  }
+  .lv-rc-s {
+    padding: 0 7px;
+    border-radius: 999px;
+    border: 1px solid var(--mz-line);
+    color: var(--mz-muted);
+    font-size: 10.5px;
+  }
+  .lv-uploading .lv-rc-s {
+    animation: lv-blink 0.9s infinite;
+  }
+  @keyframes lv-blink {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  .lv-settled .lv-rc-s {
+    border-color: color-mix(in srgb, var(--mz-ok) 40%, var(--mz-line));
+    color: var(--mz-ok);
+  }
+  .lv-settled {
+    opacity: 0.75;
+  }
+
+  /* Responsive */
+  @media (max-width: 1280px) {
+    .lv-panes {
+      grid-template-columns: 210px 250px minmax(0, 1fr);
+    }
+    .lv-row {
+      grid-template-columns: minmax(0, 1fr) 80px 80px;
+    }
+  }
+  @media (max-width: 1120px) {
+    .lv {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 920px;
+    }
+    .lv-device {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 20px;
+      row-gap: 12px;
+    }
+    .lv-dev-top,
+    .lv-voucher {
+      grid-column: 1;
+    }
+    .lv-rc-h {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: end;
+    }
+    .lv-receipts {
+      grid-column: 2;
+      grid-row: 2 / span 2;
+      min-height: 0;
+    }
+    .lv-empty {
+      min-height: 100%;
+    }
+  }
+  @media (max-width: 860px) {
+    .lv-panes {
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+    .lv-accts {
+      display: none;
+    }
+    .lv-tb-mini {
+      display: flex;
+    }
+  }
+  @media (max-width: 640px) {
+    .lv-panes {
+      grid-template-columns: minmax(0, 1fr);
+      height: auto;
+    }
+    .lv-journal {
+      display: none;
+    }
+    .lv-detail {
+      padding: 16px 14px;
+    }
+    .lv-row {
+      grid-template-columns: minmax(0, 1fr) 72px 72px;
+      padding-inline: 10px;
+    }
+    .lv-device {
+      display: flex;
+      border-radius: 24px;
+    }
+    .lv-rc-h {
+      align-self: stretch;
+    }
+    .lv-receipts,
+    .lv-empty {
+      min-height: 96px;
+    }
+  }
+  @media (max-width: 380px) {
+    .lv-row {
+      grid-template-columns: minmax(0, 1fr) 62px 62px;
+      gap: 6px;
+    }
+    .lv-amt {
+      font-size: 11.5px;
+    }
+  }
+</style>

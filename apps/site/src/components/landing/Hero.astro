@@ -1,0 +1,166 @@
+---
+/**
+ * Home hero: a soft cursor spotlight, a headline that rises in word by
+ * word, and the live ledger at up to 96rem wide.
+ */
+import Badge from '../ui/Badge.astro';
+import Button from '../ui/Button.astro';
+import LiveLedger from './LiveLedger.astro';
+import { hero } from '../../data/home';
+
+const lead = hero.titleLead.split(' ');
+const tail = hero.titleTail.split(' ');
+---
+
+<section class="hero" data-hero>
+  <div class="bg" aria-hidden="true">
+    <div class="spot"></div>
+  </div>
+
+  <div class="wrap inner">
+    <div class="rise" style="--d:0">
+      <Badge href={hero.badgeHref}>{hero.badge}</Badge>
+    </div>
+
+    <h1 aria-label={`${hero.titleLead} ${hero.titleTail}`}>
+      {lead.map((w, i) => <span class="w" style={`--d:${i + 1}`} aria-hidden="true">{w} </span>)}
+      <span class="tail">
+        {tail.map((w, i) => <span class="w" style={`--d:${lead.length + i + 1}`} aria-hidden="true">{w} </span>)}
+      </span>
+    </h1>
+
+    <p class="lede rise" style={`--d:${lead.length + tail.length + 1}`}>{hero.lede}</p>
+
+    <div class="cta rise" style={`--d:${lead.length + tail.length + 2}`}>
+      <Button href={hero.primary.href} size="lg" iconAfter="arrow-right">{hero.primary.label}</Button>
+      <Button href={hero.secondary.href} size="lg" variant="secondary">{hero.secondary.label}</Button>
+    </div>
+
+    <div class="stage">
+      <LiveLedger />
+      <p class="caption">{hero.caption}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Soft spotlight that follows the pointer (mouse and trackpad only).
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero && matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let frame = 0;
+    hero.addEventListener('pointermove', (e) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = hero.getBoundingClientRect();
+        hero.style.setProperty('--x', `${e.clientX - r.left}px`);
+        hero.style.setProperty('--y', `${e.clientY - r.top}px`);
+        hero.classList.add('lit');
+      });
+    });
+    hero.addEventListener('pointerleave', () => hero.classList.remove('lit'));
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    margin-top: -72px; /* run the paper up behind the nav */
+    padding-top: calc(72px + clamp(40px, 6vw, 80px));
+    text-align: center;
+  }
+
+  .bg {
+    position: absolute;
+    inset: 0 0 -80px;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .spot {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: radial-gradient(520px circle at var(--x, 50%) var(--y, 20%), color-mix(in srgb, var(--mz-fg) 7%, transparent), transparent 65%);
+    transition: opacity 0.5s;
+  }
+  .hero:global(.lit) .spot {
+    opacity: 1;
+  }
+
+  .inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 {
+    max-width: 22ch;
+    margin: 26px auto 22px;
+    font-size: clamp(38px, 5.6vw, 72px);
+    font-weight: 700;
+    line-height: 1.03;
+    letter-spacing: -0.045em;
+  }
+  /* "when the network does not" on its own line, in a quieter color */
+  .tail {
+    display: block;
+    color: var(--mz-faint);
+  }
+  .lede {
+    max-width: 60ch;
+    color: var(--mz-muted);
+    font-size: clamp(16px, 1.5vw, 18.5px);
+    line-height: 1.6;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 34px;
+  }
+  /* The live ledger breaks out of the 1200px column: up to 80rem (1280px, max-w-7xl) */
+  .stage {
+    width: min(80rem, 100vw - 2 * max(16px, 3vw));
+    max-width: none;
+  }
+  .caption {
+    margin-top: 18px;
+    color: var(--mz-faint);
+    font-size: 12.5px;
+  }
+
+  /* Entrance: words rise in one after another, then the rest follows */
+  .w,
+  .rise {
+    animation: rise 0.8s var(--mz-ease) both;
+    animation-delay: calc(var(--d) * 55ms + 80ms);
+  }
+  .w {
+    display: inline-block;
+    white-space: pre;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+      filter: blur(6px);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .hero {
+      margin-top: -64px;
+      padding-top: calc(64px + 40px);
+    }
+  }
+  @media (max-width: 480px) {
+    .cta {
+      width: 100%;
+      flex-direction: column;
+    }
+    .cta :global(.btn) {
+      width: 100%;
+    }
+  }
+</style>

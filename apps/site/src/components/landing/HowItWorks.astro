@@ -1,0 +1,268 @@
+---
+/**
+ * How it works: the four steps of one transfer. A packet travels along a rail
+ * and lights each step in turn while the section is on screen. Clicking a step
+ * jumps to it and pauses the tour.
+ */
+import Section from '../ui/Section.astro';
+import SectionHead from '../ui/SectionHead.astro';
+import Button from '../ui/Button.astro';
+import { how } from '../../data/home';
+
+const n = how.steps.length;
+---
+
+<Section id="how">
+  <SectionHead badge={how.badge} title={how.title} lede={how.lede} />
+
+  <div class="flow" data-flow style={`--n:${n};--p:0`} data-reveal>
+    <div class="rail" aria-hidden="true">
+      <span class="fill"></span>
+      <span class="packet"><i></i>100.00 ETB</span>
+    </div>
+
+    <ol class="steps" role="list">
+      {
+        how.steps.map((s, i) => (
+          <li class:list={{ on: i === 0 }} data-step={i}>
+            <button class="node" type="button" aria-label={`Step ${i + 1}: ${s.title}`} data-go={i}>
+              {String(i + 1).padStart(2, '0')}
+            </button>
+            <div class="card">
+              <h3>{s.title}</h3>
+              <p set:html={s.body} />
+              <code class="chip">{s.code}</code>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <div class="more">
+    <Button href={how.link.href} variant="ghost" iconAfter="arrow-right">{how.link.label}</Button>
+  </div>
+</Section>
+
+<script>
+  const TICK = 2600;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-flow]').forEach((root) => {
+    const steps = [...root.querySelectorAll<HTMLElement>('[data-step]')];
+    let p = 0;
+    let timer = 0;
+    let paused = false;
+
+    const set = (i: number) => {
+      p = i;
+      root.style.setProperty('--p', String(i));
+      steps.forEach((s, j) => {
+        s.classList.toggle('on', j === i);
+        s.classList.toggle('past', j < i);
+      });
+    };
+
+    const start = () => {
+      if (reduced || paused || timer) return;
+      timer = window.setInterval(() => set((p + 1) % steps.length), TICK);
+    };
+    const stop = () => {
+      clearInterval(timer);
+      timer = 0;
+    };
+
+    root.querySelectorAll<HTMLElement>('[data-go]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        paused = true;
+        stop();
+        set(Number(btn.dataset.go));
+      }),
+    );
+
+    new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) start();
+        else stop();
+      },
+      { threshold: 0.35 },
+    ).observe(root);
+  });
+</script>
+
+<style>
+  .flow {
+    --node: 40px;
+    position: relative;
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+  .rail {
+    position: absolute;
+    top: calc(var(--node) / 2);
+    left: calc(var(--node) / 2);
+    width: calc((var(--n) - 1) / var(--n) * 100%);
+    height: 1px;
+    background: var(--mz-line);
+  }
+  .fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--p) / (var(--n) - 1) * 100%);
+    background: var(--mz-fg);
+    transition: width 0.9s var(--mz-ease);
+  }
+  .packet {
+    position: absolute;
+    top: 0;
+    left: calc(var(--p) / (var(--n) - 1) * 100%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 8px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+    font-family: var(--mz-mono);
+    font-size: 11px;
+    white-space: nowrap;
+    transform: translate(18px, -150%);
+    transition: left 0.9s var(--mz-ease);
+  }
+  .packet i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mz-cherry);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mz-cherry) 20%, transparent);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--mz-cherry) 0%, transparent);
+    }
+  }
+
+  .steps {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps li {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+    padding-right: clamp(12px, 1.6vw, 20px);
+  }
+  .node {
+    display: grid;
+    place-items: center;
+    width: var(--node);
+    height: var(--node);
+    padding: 0;
+    border: 1px solid var(--mz-line);
+    border-radius: 50%;
+    background: var(--mz-surface);
+    color: var(--mz-muted);
+    font-family: var(--mz-mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+      background-color 0.4s,
+      color 0.4s,
+      border-color 0.4s,
+      box-shadow 0.4s;
+  }
+  .past .node {
+    color: var(--mz-fg);
+    border-color: color-mix(in srgb, var(--mz-fg) 40%, var(--mz-line));
+  }
+  .on .node {
+    background: var(--mz-btn-bg);
+    color: var(--mz-btn-fg);
+    border-color: var(--mz-btn-bg);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--mz-fg) 8%, transparent);
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: 20px;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    transition:
+      transform 0.5s var(--mz-ease),
+      box-shadow 0.5s var(--mz-ease),
+      border-color 0.5s;
+  }
+  .on .card {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--mz-fg) 22%, var(--mz-line));
+    box-shadow: var(--mz-shadow);
+  }
+  h3 {
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  p {
+    flex: 1;
+    color: var(--mz-muted);
+    font-size: 14px;
+  }
+  p :global(code) {
+    font-family: var(--mz-mono);
+    font-size: 0.9em;
+    color: var(--mz-fg);
+  }
+  .chip {
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: var(--mz-subtle);
+    font-family: var(--mz-mono);
+    font-size: 11.5px;
+    color: var(--mz-muted);
+    overflow-wrap: anywhere;
+    transition: color 0.4s;
+  }
+  .on .chip {
+    color: var(--mz-fg);
+  }
+
+  .more {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+  }
+
+  /* Phones and small tablets: a vertical rail on the left. */
+  @media (max-width: 900px) {
+    .rail {
+      display: none;
+    }
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    .steps li {
+      flex-direction: row;
+      gap: 16px;
+      padding-right: 0;
+    }
+    .node {
+      flex: none;
+    }
+    .on .card {
+      transform: none;
+    }
+  }
+</style>

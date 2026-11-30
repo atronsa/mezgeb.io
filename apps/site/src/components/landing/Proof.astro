@@ -1,0 +1,71 @@
+---
+/**
+ * The proof cards. The numbers are counted from the synced docs at build
+ * time, so they follow the mezgeb ref in mezgeb.version.
+ */
+import Section from '../ui/Section.astro';
+import SectionHead from '../ui/SectionHead.astro';
+import StatCard from '../ui/StatCard.astro';
+import { proof } from '../../data/home';
+import invariantsDoc from '../../content/docs/docs/invariants.md?raw';
+
+const adrs = Object.keys(import.meta.glob('../../content/docs/docs/adr/[0-9]*.md')).length;
+const evidence = Object.keys(import.meta.glob('../../content/docs/docs/evidence/[0-9]*.md')).length;
+const invariants = new Set(invariantsDoc.match(/^\| INV-\d+ \|/gm) ?? []).size;
+
+const cards = [
+  {
+    value: invariants,
+    label: 'Invariants',
+    body: 'Rules the ledger must never break, each traced to its tests.',
+    href: '/docs/invariants/',
+    cta: 'Read the invariants',
+  },
+  {
+    value: adrs,
+    label: 'Decision records',
+    body: 'Why money is integer minor units, why history is append-only, and more.',
+    href: '/docs/adr/',
+    cta: 'Read the ADRs',
+  },
+  {
+    value: evidence,
+    label: 'Evidence reports',
+    body: 'What each build step proved, with the tests and results.',
+    href: '/docs/evidence/',
+    cta: 'Read the evidence',
+  },
+  {
+    value: 1,
+    label: 'Threat model',
+    body: 'Plus an ASVS self-assessment and an OWASP API review.',
+    href: '/docs/threat-model/',
+    cta: 'Read the threat model',
+  },
+];
+---
+
+<Section id="proof">
+  <SectionHead title={proof.title} lede={proof.lede} />
+  <div class="cards">
+    {cards.map((c) => <StatCard {...c} />)}
+  </div>
+</Section>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 1000px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

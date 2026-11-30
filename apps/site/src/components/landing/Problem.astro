@@ -1,0 +1,412 @@
+---
+/**
+ * Problem → solution. Two windows replay the same timed-out payment and its
+ * retry: once against a bare balance column, once against Mezgeb. The replay
+ * starts when the section scrolls into view, and the Replay button runs it again.
+ */
+import Section from '../ui/Section.astro';
+import SectionHead from '../ui/SectionHead.astro';
+import Window from '../ui/Window.astro';
+import Icon from '../ui/Icon.astro';
+import { problem } from '../../data/home';
+
+const sides = [
+  { key: 'without', ok: false, ...problem.without },
+  { key: 'with', ok: true, ...problem.with },
+];
+---
+
+<Section id="why">
+  <SectionHead badge={problem.badge} title={problem.title} lede={problem.lede} />
+
+  <div class="replay" data-replay data-reveal>
+    <p class="scenario">
+      <span class="tag">Scenario</span>
+      {problem.scenario}
+      <button class="again" type="button" data-again>
+        <Icon name="retry" size={13} strokeWidth={2} />
+        Replay
+      </button>
+    </p>
+
+    <div class="pair">
+      {
+        sides.map((s) => (
+          <Window title={s.label} class:list={['side', s.key]}>
+            <div class="inner" data-side data-balances={JSON.stringify(s.balances)}>
+              <div class="bal">
+                <span class="bal-label">Payer balance</span>
+                <span class="bal-value num">
+                  <span data-bal>{s.balances[0]}</span> <small>ETB</small>
+                </span>
+              </div>
+              <ol class="log">
+                {s.steps.map((st, i) => (
+                  <li style={`--i:${i}`}>
+                    <div class="line">
+                      <code class="req">{st.req}</code>
+                      <span class:list={['res', { timeout: st.res === 'timeout' }]}>{st.res}</span>
+                    </div>
+                    <span class="note">{st.note}</span>
+                  </li>
+                ))}
+              </ol>
+              <p class:list={['result', s.ok ? 'ok' : 'bad']}>
+                <span class="mark" aria-hidden="true">
+                  {s.ok ? <Icon name="check" size={14} strokeWidth={2.4} /> : <Icon name="plus" size={14} strokeWidth={2.4} class="x" />}
+                </span>
+                {s.result}
+              </p>
+            </div>
+          </Window>
+        ))
+      }
+    </div>
+  </div>
+
+  <ul class="pairs" data-reveal>
+    {
+      problem.pairs.map((p) => (
+        <li>
+          <span class="head">
+            <span class="problem">{p.problem}</span>
+            <span class="arrow" aria-hidden="true">
+              <Icon name="arrow-right" size={15} strokeWidth={1.8} />
+            </span>
+          </span>
+          <p class="fix">{p.fix}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Section>
+
+<script>
+  const STEP_MS = 1100;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-replay]').forEach((root) => {
+    const sides = [...root.querySelectorAll<HTMLElement>('[data-side]')];
+    let timers: number[] = [];
+
+    const play = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      root.classList.remove('done');
+      sides.forEach((side) => {
+        const balances: string[] = JSON.parse(side.dataset.balances ?? '[]');
+        const el = side.querySelector<HTMLElement>('[data-bal]')!;
+        const rows = [...side.querySelectorAll('li')];
+        el.textContent = balances[0];
+        rows.forEach((r) => r.classList.remove('on'));
+        side.classList.remove('settled');
+        if (reduced) {
+          rows.forEach((r) => r.classList.add('on'));
+          el.textContent = balances.at(-1)!;
+          side.classList.add('settled');
+          return;
+        }
+        rows.forEach((row, i) => {
+          timers.push(
+            window.setTimeout(() => {
+              row.classList.add('on');
+              const next = balances[i + 1];
+              if (next && next !== el.textContent) {
+                el.textContent = next;
+                el.parentElement!.classList.remove('tick');
+                void el.offsetWidth;
+                el.parentElement!.classList.add('tick');
+              }
+            }, 500 + i * STEP_MS),
+          );
+        });
+        timers.push(window.setTimeout(() => side.classList.add('settled'), 500 + rows.length * STEP_MS));
+      });
+      timers.push(window.setTimeout(() => root.classList.add('done'), 600 + 2 * STEP_MS));
+    };
+
+    root.querySelector('[data-again]')?.addEventListener('click', play);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          play();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.45 },
+    );
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .replay {
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+  .scenario {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 12px;
+    margin-bottom: 22px;
+    color: var(--mz-muted);
+    font-size: 14px;
+    text-align: center;
+  }
+  .tag {
+    padding: 2px 9px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    font-family: var(--mz-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .again {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    background: var(--mz-surface);
+    color: var(--mz-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .again:hover {
+    color: var(--mz-fg);
+    border-color: color-mix(in srgb, var(--mz-fg) 30%, var(--mz-line));
+  }
+  .again :global(svg) {
+    transition: transform 0.5s var(--mz-ease);
+  }
+  .again:hover :global(svg) {
+    transform: rotate(-180deg);
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .inner {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: clamp(18px, 2.4vw, 26px);
+  }
+  .bal {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 1px dashed var(--mz-line);
+  }
+  .bal-label {
+    color: var(--mz-muted);
+    font-size: 13px;
+  }
+  .bal-value {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+  .bal-value small {
+    color: var(--mz-faint);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .bal-value.tick {
+    animation: tick 0.5s var(--mz-ease);
+  }
+  @keyframes tick {
+    0% {
+      transform: translateY(-6px);
+      opacity: 0.3;
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  .log {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-height: 136px;
+  }
+  .log li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border: 1px solid var(--mz-line);
+    border-radius: 12px;
+    background: var(--mz-subtle);
+    opacity: 0.25;
+    transform: translateY(6px);
+    transition:
+      opacity 0.45s var(--mz-ease),
+      transform 0.45s var(--mz-ease);
+  }
+  .log li:global(.on) {
+    opacity: 1;
+    transform: none;
+  }
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+  }
+  .req {
+    min-width: 0;
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+  }
+  .res {
+    flex: none;
+    padding: 1px 8px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    font-family: var(--mz-mono);
+    font-size: 11px;
+    color: var(--mz-muted);
+  }
+  .res.timeout {
+    color: var(--mz-warn);
+    border-color: color-mix(in srgb, var(--mz-warn) 40%, var(--mz-line));
+  }
+  .note {
+    color: var(--mz-faint);
+    font-family: var(--mz-mono);
+    font-size: 11.5px;
+  }
+
+  .result {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 550;
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 0.5s var(--mz-ease),
+      transform 0.5s var(--mz-ease);
+  }
+  .settled .result {
+    opacity: 1;
+    transform: none;
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+  }
+  .mark :global(.x) {
+    transform: rotate(45deg);
+  }
+  .result.bad {
+    background: color-mix(in srgb, var(--mz-warn) 10%, transparent);
+    color: var(--mz-warn);
+  }
+  .result.bad .mark {
+    background: color-mix(in srgb, var(--mz-warn) 18%, transparent);
+  }
+  .result.ok {
+    background: color-mix(in srgb, var(--mz-ok) 10%, transparent);
+    color: var(--mz-ok);
+  }
+  .result.ok .mark {
+    background: color-mix(in srgb, var(--mz-ok) 18%, transparent);
+  }
+
+  /* The "with" window lifts slightly once both have settled. */
+  .replay :global(.window.with) {
+    transition:
+      transform 0.6s var(--mz-ease),
+      box-shadow 0.6s var(--mz-ease);
+  }
+  .replay:global(.done) :global(.window.with) {
+    transform: translateY(-4px);
+  }
+
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    max-width: 1040px;
+    margin: clamp(40px, 5vw, 56px) auto 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--mz-line);
+  }
+  .pairs li {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px clamp(16px, 2vw, 28px) 0 0;
+  }
+  .pairs li + li {
+    padding-left: clamp(16px, 2vw, 28px);
+    border-left: 1px solid var(--mz-line);
+  }
+  .problem {
+    color: var(--mz-faint);
+    font-size: 14px;
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--mz-cherry) 70%, transparent);
+    text-decoration-thickness: 1.5px;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .arrow {
+    display: flex;
+    color: var(--mz-faint);
+  }
+  .fix {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 860px) {
+    .pair,
+    .pairs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pairs li,
+    .pairs li + li {
+      padding: 20px 0;
+      border-left: 0;
+    }
+    .pairs li + li {
+      border-top: 1px solid var(--mz-line);
+    }
+    .arrow {
+      display: none;
+    }
+  }
+</style>
