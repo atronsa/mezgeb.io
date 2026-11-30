@@ -1,5 +1,5 @@
 // Cloudflare Worker for mezgeb.io.
-// Workers Builds runs `pnpm run build`, then `npx wrangler@4.161.0 deploy`.
+// Workers Builds runs `pnpm run build`, then `pnpm exec wrangler deploy`.
 //
 // Static files in apps/site/dist are served directly. Only /api/* runs the
 // Worker code in worker/index.ts (the release-notes signup), which stores
@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "mezgeb-subscribers",
-      // From `npx wrangler@4.161.0 d1 create mezgeb-subscribers` (see README).
+      // From `pnpm exec wrangler d1 create mezgeb-subscribers` (see README).
       "database_id": "fadceb4c-7da8-4578-a6fc-521f75aea8f9",
       "migrations_dir": "migrations"
     }
