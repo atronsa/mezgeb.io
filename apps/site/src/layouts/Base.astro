@@ -123,9 +123,20 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   svg {
     max-width: 100%;
   }
-  /* Geist has no Ethiopic glyphs: use the system's Ethiopic font for Amharic. */
+  /* Noto Sans Ethiopic (SIL OFL 1.1, licence next to the file), cut down to
+     the four letters of መዝገብ: the logo's Amharic name and the footer
+     wordmark. 2 KB, and only fetched when those letters are on screen. */
+  @font-face {
+    font-family: 'Mezgeb Wordmark';
+    src: url('/fonts/mezgeb-wordmark.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: block;
+    unicode-range: U+1218, U+12DD, U+1308, U+1265;
+  }
+  /* Geist has no Ethiopic glyphs: the wordmark font for መዝገብ, then the
+     system's Ethiopic font for any other Amharic. */
   :lang(am) {
-    font-family: 'Noto Sans Ethiopic', Ebrima, Kefa, Nyala, 'Abyssinica SIL', sans-serif;
+    font-family: 'Mezgeb Wordmark', 'Noto Sans Ethiopic', Ebrima, Kefa, Nyala, 'Abyssinica SIL', sans-serif;
     letter-spacing: 0;
   }
   ::selection {
