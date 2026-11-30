@@ -1,0 +1,672 @@
+---
+/**
+ * The closing card that sits on the seam between the page and the footer.
+ *
+ * Left: the page's call to action. Right: a journal entry on ruled ledger
+ * paper. When the card scrolls into view the entry posts itself: lines
+ * write in, the totals count up and draw their rule, the entry is stamped
+ * Balanced and its hash settles. It then cycles through a few real entry
+ * shapes from the accounting docs, pausing on hover and off screen.
+ *
+ * The first frame is rendered at build time with a real SHA-256 hash chain
+ * and is complete without JavaScript or with reduced motion.
+ * Entry rules: src/data/ledger-demo.ts.
+ */
+import { createHash } from 'node:crypto';
+import Button from '../ui/Button.astro';
+import type { Cta } from '../../data/site';
+import {
+  CURRENCY,
+  GENESIS,
+  LINE_NAMES,
+  MERCHANTS,
+  canonical,
+  codeOf,
+  deposit,
+  fmt,
+  payment,
+  settlement,
+  shortHash,
+  total,
+  transfer,
+} from '../../data/ledger-demo';
+
+type Props = Cta;
+const { title, lede, primary, secondary } = Astro.props;
+
+// The entries the card cycles through, hash-chained at build time.
+const LOOP = [
+  settlement('vch-0001', 1, MERCHANTS.coffee, 6_000),
+  payment('hana', 'Hana', MERCHANTS.coffee, 12_000),
+  deposit('sara', 'Sara', 250_000),
+  transfer('sara', 'Sara', 'abebe', 'Abebe', 30_000),
+];
+const FIRST = 4812;
+const ROWS = 3; // fixed row slots, so the card never changes height
+
+let prev = GENESIS;
+const entries = LOOP.map((e, i) => {
+  const id = FIRST + i;
+  const hash = createHash('sha256').update(canonical(id, e, prev)).digest('hex');
+  const out = {
+    id: `E-${id}`,
+    kind: e.kind,
+    note: e.note,
+    lines: e.lines.map((l) => {
+      const code = codeOf(l.account);
+      return {
+        code,
+        name: LINE_NAMES[code] ?? code,
+        sub: l.account.includes(':') ? l.account.slice(code.length + 1) : '',
+        dr: l.dr ? fmt(l.dr) : '',
+        cr: l.cr ? fmt(l.cr) : '',
+      };
+    }),
+    total: total(e.lines),
+    totalText: fmt(total(e.lines)),
+    hash: shortHash(hash),
+    prev: shortHash(prev),
+  };
+  prev = hash;
+  return out;
+});
+const first = entries[0]!;
+const slots = Array.from({ length: ROWS }, (_, i) => first.lines[i]);
+---
+
+<section class="fcta" aria-labelledby="fcta-title">
+  <div class="wrap">
+    <div class="stage">
+      <div class="card" data-reveal>
+        <div class="copy">
+          <p class="eyebrow"><i aria-hidden="true"></i>Every entry balances</p>
+          <h2 id="fcta-title">{title}</h2>
+          {lede && <p class="lede">{lede}</p>}
+          <div class="actions">
+            <Button href={primary.href} size="lg" iconAfter="arrow-right">{primary.label}</Button>
+            {secondary && <Button href={secondary.href} size="lg" variant="secondary" icon="github">{secondary.label}</Button>}
+          </div>
+        </div>
+
+        <figure
+          class="entry"
+          data-fentry
+          data-entries={JSON.stringify(entries)}
+          aria-label="An example journal entry. Debits equal credits, so the entry balances."
+        >
+          <header class="e-head">
+            <div class="e-id">
+              <code data-f="id">{first.id}</code>
+              <span class="e-kind" data-f="kind">{first.kind}</span>
+            </div>
+            <span class="e-status"><i></i>Posted</span>
+          </header>
+          <p class="e-note" data-f="note">{first.note}</p>
+
+          <div class="e-table" role="table" aria-label={`Journal lines, ${CURRENCY}`}>
+            <div class="e-cols" role="row">
+              <span role="columnheader">Acct</span>
+              <span role="columnheader">Account</span>
+              <span role="columnheader" class="r">Debit</span>
+              <span role="columnheader" class="r">Credit</span>
+            </div>
+            {
+              slots.map((l, i) => (
+                <div class="e-row" role="row" style={`--i:${i}`} data-row={i} data-empty={l ? undefined : ''}>
+                  <code role="cell" data-c="code">{l?.code}</code>
+                  <span role="cell" class="e-acct">
+                    <span data-c="name">{l?.name}</span>
+                    <small data-c="sub">{l?.sub}</small>
+                  </span>
+                  <span role="cell" class="r num" data-c="dr">{l?.dr}</span>
+                  <span role="cell" class="r num" data-c="cr">{l?.cr}</span>
+                </div>
+              ))
+            }
+            <div class="e-total" role="row">
+              <span role="cell"></span>
+              <span role="cell">Total <small>{CURRENCY}</small></span>
+              <span role="cell" class="r num" data-f="tdr">{first.totalText}</span>
+              <span role="cell" class="r num" data-f="tcr">{first.totalText}</span>
+              <i class="e-rule" aria-hidden="true"></i>
+            </div>
+          </div>
+
+          <div class="e-check">
+            <span class="e-diff">Debits − credits <b class="num">0.00</b></span>
+            <span class="e-seal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>
+              Balanced
+            </span>
+          </div>
+
+          <footer class="e-hash">
+            <span>sha256 <code data-f="hash">{first.hash}</code></span>
+            <span class="e-prev">prev <code data-f="prev">{first.prev}</code></span>
+          </footer>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  interface Line {
+    code: string;
+    name: string;
+    sub: string;
+    dr: string;
+    cr: string;
+  }
+  interface Entry {
+    id: string;
+    kind: string;
+    note: string;
+    lines: Line[];
+    total: number;
+    totalText: string;
+    hash: string;
+    prev: string;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-fentry]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (root && !still && 'IntersectionObserver' in window) {
+    const entries: Entry[] = JSON.parse(root.dataset.entries ?? '[]');
+    const field = (k: string) => root.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-row]')];
+    const money = (minor: number) =>
+      (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const HEX = '0123456789abcdef';
+    const HOLD = 5600;
+
+    let index = 0;
+    let timer = 0;
+    let frame = 0;
+    let visible = false;
+    let hovering = false;
+    let started = false;
+
+    // Totals count up from zero; the hash scrambles, then settles left to right.
+    const tween = (minor: number, hash: string) => {
+      cancelAnimationFrame(frame);
+      const t0 = performance.now();
+      const tdr = field('tdr');
+      const tcr = field('tcr');
+      const h = field('hash');
+      const step = (now: number) => {
+        const t = now - t0;
+        const p = Math.min(1, Math.max(0, (t - 380) / 700));
+        const eased = 1 - Math.pow(1 - p, 3);
+        tdr.textContent = tcr.textContent = money(Math.round(minor * eased));
+        const q = Math.min(1, Math.max(0, (t - 900) / 650));
+        const settled = Math.floor(q * hash.length);
+        h.textContent = [...hash]
+          .map((c, i) => (i < settled || c === '…' ? c : HEX[(Math.random() * 16) | 0]))
+          .join('');
+        if (t < 1600) frame = requestAnimationFrame(step);
+        else h.textContent = hash;
+      };
+      frame = requestAnimationFrame(step);
+    };
+
+    const show = (e: Entry) => {
+      field('id').textContent = e.id;
+      field('kind').textContent = e.kind;
+      field('note').textContent = e.note;
+      field('prev').textContent = e.prev;
+      rows.forEach((row, i) => {
+        const l = e.lines[i];
+        row.toggleAttribute('data-empty', !l);
+        (['code', 'name', 'sub', 'dr', 'cr'] as const).forEach((k) => {
+          row.querySelector<HTMLElement>(`[data-c="${k}"]`)!.textContent = l ? l[k] : '';
+        });
+      });
+      // Restart the CSS entrance by toggling the class across a reflow.
+      root.classList.remove('play');
+      void root.offsetWidth;
+      root.classList.add('play');
+      tween(e.total, e.hash);
+    };
+
+    const schedule = () => {
+      clearTimeout(timer);
+      if (!visible || hovering || document.hidden) return;
+      timer = window.setTimeout(() => {
+        index = (index + 1) % entries.length;
+        show(entries[index]!);
+        schedule();
+      }, HOLD);
+    };
+
+    new IntersectionObserver(
+      ([e]) => {
+        visible = !!e?.isIntersecting;
+        if (visible && !started) {
+          started = true;
+          show(entries[0]!);
+        }
+        schedule();
+      },
+      { threshold: 0.35 },
+    ).observe(root);
+
+    const card = root.closest<HTMLElement>('.card')!;
+    card.addEventListener('pointerenter', () => {
+      hovering = true;
+      clearTimeout(timer);
+    });
+    card.addEventListener('pointerleave', () => {
+      hovering = false;
+      schedule();
+    });
+    document.addEventListener('visibilitychange', schedule);
+  }
+</script>
+
+<style>
+  .fcta {
+    padding-top: clamp(88px, 12vw, 144px);
+  }
+
+  /* The footer's ink starts behind the lower part of the card and runs
+     full width, with rounded shoulders at the screen edges. */
+  .stage {
+    position: relative;
+    isolation: isolate;
+  }
+  .stage::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 58%;
+    bottom: 0;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    border-radius: clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) 0 0;
+    background: var(--mz-footer-bg);
+    box-shadow: inset 0 1px 0 var(--mz-footer-edge);
+  }
+
+  .card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: clamp(32px, 5vw, 72px);
+    padding: clamp(28px, 4.6vw, 64px);
+    border-radius: clamp(20px, 2.4vw, 30px);
+    border: 1px solid var(--card-line);
+    background: var(--card-bg);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+  /* A soft light from the top-left corner, so the card reads as a surface. */
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(70% 90% at 0% 0%, var(--card-glow), transparent 60%);
+  }
+
+  .copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--mz-muted);
+    font-family: var(--mz-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .eyebrow i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mz-cherry);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mz-cherry) 18%, transparent);
+  }
+  h2 {
+    max-width: 16ch;
+    font-size: clamp(30px, 4vw, 52px);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+  }
+  .lede {
+    max-width: 46ch;
+    color: var(--mz-muted);
+    font-size: clamp(15.5px, 1.3vw, 17px);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  /* ── The entry, on ruled ledger paper ───────────────────────────── */
+  .entry {
+    --pad: clamp(16px, 2vw, 22px);
+    --code: 38px;
+    --gap: 14px;
+    position: relative;
+    margin: 0;
+    padding: var(--pad);
+    border-radius: 18px;
+    border: 1px solid var(--mz-line);
+    background: var(--paper);
+    box-shadow: var(--paper-shadow);
+    font-size: 13px;
+  }
+  .e-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .e-id {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+  .e-id code {
+    font-family: var(--mz-mono);
+    font-size: 12px;
+    color: var(--mz-faint);
+  }
+  .e-kind {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .e-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    padding: 3px 10px 3px 8px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    color: var(--mz-muted);
+    font-size: 11.5px;
+  }
+  .e-status i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mz-ok);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mz-ok) 22%, transparent);
+  }
+  .e-note {
+    margin-top: 4px;
+    color: var(--mz-muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .e-table {
+    position: relative;
+    margin: 16px calc(-1 * var(--pad)) 0;
+    padding-inline: var(--pad);
+  }
+  /* The red margin rule of a paper ledger: the card's one cherry line. */
+  .e-table::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--pad) + var(--code) + var(--gap) / 2);
+    width: 1px;
+    background: color-mix(in srgb, var(--mz-cherry) 55%, transparent);
+  }
+  .e-cols,
+  .e-row,
+  .e-total {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--code) minmax(0, 1fr) 76px 76px;
+    column-gap: var(--gap);
+    align-items: center;
+  }
+  .e-cols {
+    height: 30px;
+    border-block: 1px solid var(--mz-line);
+    color: var(--mz-faint);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .e-row {
+    height: 44px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .e-row code {
+    font-family: var(--mz-mono);
+    font-size: 12px;
+    color: var(--mz-muted);
+  }
+  .e-acct {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .e-acct > span,
+  .e-acct small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .e-acct small {
+    color: var(--mz-faint);
+    font-family: var(--mz-mono);
+    font-size: 10.5px;
+  }
+  .num {
+    font-family: var(--mz-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+  }
+  .r {
+    text-align: right;
+  }
+  .e-total {
+    height: 42px;
+    font-weight: 600;
+  }
+  .e-total small {
+    margin-left: 4px;
+    color: var(--mz-faint);
+    font-family: var(--mz-mono);
+    font-size: 10.5px;
+    font-weight: 400;
+  }
+  /* Accountant's double rule under the totals. */
+  .e-rule {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    width: calc(152px + var(--gap));
+    height: 3px;
+    border-block: 1px solid var(--mz-fg);
+    transform-origin: right;
+  }
+
+  .e-check {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--check-bg);
+  }
+  .e-diff {
+    color: var(--mz-muted);
+    font-size: 12.5px;
+  }
+  .e-diff b {
+    margin-left: 6px;
+    color: var(--mz-fg);
+    font-weight: 600;
+  }
+  .e-seal {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px 4px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--mz-ok) 14%, transparent);
+    color: var(--mz-ok);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .e-seal svg {
+    width: 13px;
+    height: 13px;
+  }
+  .e-hash {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--mz-faint);
+    font-size: 11px;
+  }
+  .e-hash code {
+    font-family: var(--mz-mono);
+    color: var(--mz-muted);
+  }
+
+  /* ── Posting animation (only when the script adds .play) ────────── */
+  .entry:global(.play) .e-id,
+  .entry:global(.play) .e-note {
+    animation: swap 0.5s var(--mz-ease) both;
+  }
+  .entry:global(.play) .e-row:not([data-empty]) > * {
+    animation: write 0.6s var(--mz-ease) both;
+    animation-delay: calc(var(--i) * 110ms + 80ms);
+  }
+  .entry:global(.play) .e-rule {
+    animation: draw 0.55s var(--mz-ease) 0.5s both;
+  }
+  .entry:global(.play) .e-seal {
+    animation: stamp 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 1.05s both;
+  }
+  .entry:global(.play) .e-diff b {
+    animation: swap 0.4s var(--mz-ease) 1s both;
+  }
+  @keyframes swap {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+      filter: blur(4px);
+    }
+  }
+  @keyframes write {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+      filter: blur(3px);
+    }
+  }
+  @keyframes draw {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(0.6) rotate(-6deg);
+    }
+  }
+
+  /* ── Theme ─────────────────────────────────────────────────────── */
+  .fcta {
+    --card-bg: #ffffff;
+    --card-line: var(--mz-line);
+    --card-glow: rgb(0 0 0 / 0.025);
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 40px 80px -40px rgb(0 0 0 / 0.45);
+    --paper: #fcfcfb;
+    --paper-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 14px 30px -18px rgb(0 0 0 / 0.18);
+    --rule: color-mix(in srgb, var(--mz-line) 70%, transparent);
+    --check-bg: var(--mz-subtle);
+  }
+  :global(:root:not([data-theme='light'])) .fcta {
+    --card-bg: #0e0e0e;
+    --card-line: #242322;
+    --card-glow: rgb(255 255 255 / 0.05);
+    --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 40px 90px -40px rgb(0 0 0 / 1);
+    --paper: #090909;
+    --paper-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+    --rule: #1a1918;
+    --check-bg: #121212;
+  }
+
+  /* ── Small screens ─────────────────────────────────────────────── */
+  @media (max-width: 900px) {
+    .card {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .stage::before {
+      top: 72%;
+    }
+  }
+  @media (max-width: 480px) {
+    .entry {
+      --code: 32px;
+      --gap: 10px;
+      margin-inline: -6px;
+    }
+    /* Drop the account code column so names fit; the margin rule goes with it. */
+    .e-cols,
+    .e-row,
+    .e-total {
+      grid-template-columns: minmax(0, 1fr) 62px 62px;
+    }
+    .e-cols > :first-child,
+    .e-row > :first-child,
+    .e-total > :first-child,
+    .e-table::before {
+      display: none;
+    }
+    .e-rule {
+      width: calc(124px + var(--gap));
+    }
+    .e-note {
+      white-space: normal;
+      min-height: 3.2em;
+    }
+    .num {
+      font-size: 11.5px;
+    }
+    .e-prev {
+      display: none;
+    }
+    .actions {
+      width: 100%;
+    }
+    .actions > :global(*) {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+  }
+</style>

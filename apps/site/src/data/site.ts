@@ -13,8 +13,16 @@ export const nav = [
 /** The dark pill button on the right of the nav. */
 export const navCta = { label: 'Get started', href: '/#start' };
 
-/** The closing band on pages that do not set their own. */
-export const defaultCta = {
+/** The closing card above the footer. Pass `cta={false}` to Base to leave it out. */
+export interface Cta {
+  title: string;
+  lede?: string;
+  primary: { label: string; href: string };
+  secondary?: { label: string; href: string };
+}
+
+/** The closing card on pages that do not set their own. */
+export const defaultCta: Cta = {
   title: 'Read the rules before you trust the ledger',
   lede: 'Start with the specification and the invariants. Every claim on this site links to the evidence behind it.',
   primary: { label: 'Read the specification', href: '/docs/spec/' },
