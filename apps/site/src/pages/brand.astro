@@ -1,0 +1,225 @@
+---
+/**
+ * Brand page. Built on the ProsePage template. Colors match
+ * src/styles/tokens.css; keep them in step when tokens change.
+ */
+import ProsePage from '../layouts/ProsePage.astro';
+import logoLight from '../assets/logo-light.svg?raw';
+import logoDark from '../assets/logo-dark.svg?raw';
+
+const colors = [
+  { name: 'Ink', light: '#0A0A0A', dark: '#FBFBFB', use: 'Text, primary buttons, the logo mark.' },
+  { name: 'Paper', light: '#FBFBFB', dark: '#000000', use: 'Page background.' },
+  { name: 'Cream', light: '#F7F3EA', dark: '#110F0C', use: 'One highlighted panel per page, at most.' },
+  { name: 'Rule', light: '#E6E4E0', dark: '#222120', use: 'Hairlines and borders.' },
+  { name: 'Cherry', light: '#B43F3F', dark: '#D46A6A', use: 'The brand mark only: logo line, badge dots, link hover, focus.' },
+];
+---
+
+<ProsePage
+  title="Brand"
+  description="The Mezgeb logo, colors and type, and how to use them."
+  lede="The logo, colors and type behind mezgeb.io, and the few rules that keep them consistent."
+  crumbs={[{ label: 'Brand' }]}
+>
+  <h2>Logo</h2>
+  <p>
+    Three ledger lines, the last one shorter and in cherry: an entry being written. Use the dark mark on light
+    backgrounds and the light mark on dark ones. Keep clear space of at least half the mark’s width around it.
+  </p>
+  <div class="logos not-prose">
+    <figure class="on-light">
+      <span class="mark" set:html={logoLight} />
+      <span class="word">Mezgeb</span>
+      <figcaption>On light</figcaption>
+    </figure>
+    <figure class="on-dark">
+      <span class="mark" set:html={logoDark} />
+      <span class="word">Mezgeb</span>
+      <figcaption>On dark</figcaption>
+    </figure>
+  </div>
+  <p>
+    The name is Amharic for a register or ledger. Where there is room, the Ge’ez spelling
+    <strong lang="am">መዝገብ</strong> can sit beside the wordmark, in a quieter tone.
+  </p>
+
+  <h2>Color</h2>
+  <p>
+    Mezgeb is monochrome: ink, paper and cream, with cherry as a small brand accent. Every color has a light and a dark
+    value.
+  </p>
+  <div class="swatches not-prose">
+    {
+      colors.map((c) => (
+        <div class="swatch">
+          <div class="chips">
+            <span style={`background:${c.light}`} title={`Light ${c.light}`} />
+            <span style={`background:${c.dark}`} title={`Dark ${c.dark}`} />
+          </div>
+          <div class="info">
+            <strong>{c.name}</strong>
+            <code>{c.light} · {c.dark}</code>
+            <span>{c.use}</span>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <p>
+    <strong>Never use cherry for amounts.</strong> In a ledger, red reads as a loss or an error. Debits, credits and
+    balances stay in ink.
+  </p>
+
+  <h2>Type</h2>
+  <p>
+    <strong>Geist</strong> for everything you read, and <strong>Geist Mono</strong> for codes, account numbers, hashes and
+    amounts in tables. Figures are tabular wherever they line up in columns.
+  </p>
+  <div class="type not-prose">
+    <div class="sample sans">
+      <span class="big">Every entry balances.</span>
+      <span class="label">Geist · 700 · tight tracking</span>
+    </div>
+    <div class="sample mono">
+      <span class="big">2030:merch-coffee&nbsp;&nbsp;98.00</span>
+      <span class="label">Geist Mono · tabular figures</span>
+    </div>
+  </div>
+
+  <h2>Writing</h2>
+  <ul>
+    <li>Say what the ledger does, plainly. Link every claim to the page that proves it.</li>
+    <li>Use the docs’ worked examples (Abebe, Hana, Merkato Coffee) rather than inventing new figures.</li>
+    <li>Do not claim users, logos or numbers we cannot show.</li>
+  </ul>
+</ProsePage>
+
+<style>
+  .not-prose {
+    margin-top: 1.4em;
+  }
+  .logos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .logos figure {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 0;
+    min-height: 170px;
+    border: 1px solid var(--mz-line);
+    border-radius: 18px;
+  }
+  .on-light {
+    background: #fbfbfb;
+    color: #0a0a0a;
+  }
+  .on-dark {
+    background: #000;
+    color: #fbfbfb;
+  }
+  .mark :global(svg) {
+    display: block;
+    width: 40px;
+    height: 40px;
+  }
+  .word {
+    font-weight: 600;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+  figcaption {
+    position: absolute;
+    left: 14px;
+    bottom: 10px;
+    font-size: 12px;
+    opacity: 0.55;
+  }
+  .swatches {
+    display: grid;
+    gap: 10px;
+  }
+  .swatch {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid var(--mz-line);
+    border-radius: 14px;
+  }
+  .chips {
+    display: flex;
+    height: 52px;
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 10px;
+  }
+  .chips span {
+    flex: 1;
+  }
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .info code {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    color: var(--mz-faint);
+  }
+  .info span {
+    color: var(--mz-muted);
+  }
+  .type {
+    display: grid;
+    gap: 10px;
+  }
+  .sample {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px;
+    border: 1px solid var(--mz-line);
+    border-radius: 14px;
+    overflow-x: auto;
+  }
+  .sans .big {
+    font-size: clamp(26px, 4vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--mz-fg);
+    line-height: 1.1;
+  }
+  .mono .big {
+    font-family: var(--mz-mono);
+    font-size: clamp(16px, 2.4vw, 22px);
+    font-variant-numeric: tabular-nums;
+    color: var(--mz-fg);
+    white-space: nowrap;
+  }
+  .label {
+    color: var(--mz-faint);
+    font-size: 12.5px;
+  }
+  @media (max-width: 560px) {
+    .logos {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .swatch {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+  }
+</style>

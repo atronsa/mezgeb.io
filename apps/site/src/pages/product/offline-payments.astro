@@ -1,0 +1,269 @@
+---
+/**
+ * Product page: offline payments. Built on the MarketingPage template.
+ * Facts come from docs/offline/protocol.md, docs/invariants.md,
+ * docs/accounting/entries/offline-escrow.md and the OpenAPI contract.
+ */
+import MarketingPage from '../../layouts/MarketingPage.astro';
+import Section from '../../components/ui/Section.astro';
+import SectionHead from '../../components/ui/SectionHead.astro';
+import Steps from '../../components/ui/Steps.astro';
+import FeatureGrid from '../../components/ui/FeatureGrid.astro';
+import Split from '../../components/ui/Split.astro';
+import EntryTable from '../../components/ui/EntryTable.astro';
+import CodeBlock from '../../components/ui/CodeBlock.astro';
+import Callout from '../../components/ui/Callout.astro';
+import type { Feature } from '../../components/ui/types';
+
+const steps = [
+  {
+    title: 'Reserve, online',
+    body: 'The ledger issues a voucher for the payer’s device. In one transaction it moves the amount from the wallet into the voucher’s own escrow account and signs the voucher.',
+    meta: 'E16 · POST /v1/offline/vouchers',
+  },
+  {
+    title: 'Pay, offline',
+    body: 'The payee sends the amount and a fresh challenge. The payer’s device raises its counter and signs a receipt chained to the one before it.',
+    meta: 'ECDSA P-256 · protocol §8',
+  },
+  {
+    title: 'Check, offline',
+    body: 'The payee verifies the issuer, the device certificate, the voucher and the receipt signature on the spot, with no network.',
+    meta: 'protocol §8',
+  },
+  {
+    title: 'Settle, exactly once',
+    body: 'When the receipt reaches the ledger, from either side, in any order, any number of times, it settles from escrow once. Repeats change nothing.',
+    meta: 'E17 · INV-20',
+  },
+];
+
+const guarantees: Feature[] = [
+  {
+    icon: 'retry',
+    title: 'Settled at most once',
+    body: 'A device and counter pair settles once, whoever uploads it and however many times.',
+    meta: 'INV-20',
+  },
+  {
+    icon: 'balance',
+    title: 'Never beyond the voucher',
+    body: 'The receipts settled against a voucher never exceed the escrow it reserved.',
+    meta: 'INV-19',
+  },
+  {
+    icon: 'lock',
+    title: 'Clones are caught',
+    body: 'Two different receipts with the same counter are never both settled. The second raises a conflict and freezes the device.',
+    meta: 'INV-21',
+  },
+  {
+    icon: 'match',
+    title: 'Only valid receipts',
+    body: 'A receipt needs a valid device signature, a known active voucher and an unbroken hash chain.',
+    meta: 'INV-22',
+  },
+  {
+    icon: 'calendar',
+    title: 'Escrow comes back',
+    body: 'When a voucher expires, its unspent escrow returns to the wallet and the escrow account ends at zero.',
+    meta: 'INV-23 · E18',
+  },
+  {
+    icon: 'offline',
+    title: 'Limits by hardware',
+    body: 'Smart cards with a secure counter get higher limits than phones, which can be cloned or restored from backup.',
+    meta: 'protocol §6',
+  },
+];
+
+const tiers = [
+  { tier: 'A', device: 'Smart card, secure element', limit: '2,000 ETB', life: '7 days' },
+  { tier: 'B', device: 'Phone, attested hardware key', limit: '1,000 ETB', life: '3 days' },
+  { tier: 'C', device: 'Phone, software key', limit: '200 ETB', life: '1 day' },
+];
+
+const request = `curl -X POST https://ledger.example.com/v1/offline/vouchers \\
+  -H "Authorization: Bearer $TOKEN" \\
+  -H "Idempotency-Key: 7f1c2e4a-voucher-hana-0001" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "device": "0192f3c4-0000-7000-8000-000000000d01",
+    "amount": { "amount": "100.00", "currency": "ETB" },
+    "last_counter": 0
+  }'`;
+
+const response = `{
+  "id": "0192f3c4-0000-7000-8000-000000000e01",
+  "device": "0192f3c4-0000-7000-8000-000000000d01",
+  "amount": { "amount": "100.00", "currency": "ETB" },
+  "counter_start": 1,
+  "issued_at": "2026-11-16T00:00:00Z",
+  "expires_at": "2026-11-17T00:00:00Z",
+  "status": "active",
+  "issuer_key_id": "8356ab979cb1fbd8"
+}`;
+---
+
+<MarketingPage
+  title="Offline payments · Mezgeb"
+  description="Pay without a signal. Mezgeb settles signed offline receipts from escrow exactly once, in any order, however many times they are uploaded."
+  hero={{
+    crumbs: [{ label: 'Product', href: '/#features' }, { label: 'Offline payments' }],
+    badge: 'Offline protocol v1',
+    title: 'Payments that work without a signal',
+    lede: 'A payer’s device signs receipts against a voucher the ledger reserved in escrow. When a receipt reaches the ledger, it settles exactly once, whatever order devices sync in.',
+    primary: { label: 'Read the protocol', href: '/docs/offline/protocol/' },
+    secondary: { label: 'See the attack scenarios', href: '/docs/offline/scenarios/' },
+  }}
+  related={{
+    items: [
+      { label: 'Protocol', title: 'Offline payment protocol v1', description: 'Keys, vouchers, receipts, settlement and conflicts.', href: '/docs/offline/protocol/' },
+      { label: 'Scenarios', title: 'Ten attack scenarios', description: 'Clones, replays, forged amounts, clock rollback and more.', href: '/docs/offline/scenarios/' },
+      { label: 'Threats', title: 'Offline threat addendum', description: 'What the protocol defends against, and what it does not.', href: '/docs/offline/threat-addendum/' },
+      { label: 'Entries', title: 'Offline entries E16–E31', description: 'Every journal entry the offline flow posts.', href: '/docs/accounting/entries/offline-escrow/' },
+      { label: 'ADR-0010', title: 'The offline escrow model', description: 'Why offline money sits in escrow per voucher.', href: '/docs/adr/0010-offline-escrow-model/' },
+      { label: 'ADR-0019', title: 'Offline protocol v1', description: 'The decisions behind the wire format and signatures.', href: '/docs/adr/0019-offline-protocol-v1/' },
+    ],
+  }}
+>
+  <EntryTable
+    slot="visual"
+    title="Offline receipt settled"
+    ref="E17"
+    href="/docs/accounting/entries/offline-escrow/"
+    lines={[
+      { account: '2050:vch-0001', name: 'Offline escrow', type: 'Liability', dr: 6000 },
+      { account: '2030:merch-coffee', name: 'Merchant balance', type: 'Liability', cr: 5880 },
+      { account: '4010', name: 'Payment fee revenue', type: 'Revenue', cr: 120 },
+    ]}
+  />
+
+  <Section>
+    <SectionHead
+      title="From voucher to settlement"
+      lede="Money for offline use leaves the wallet before the device goes offline, so a receipt is a claim on escrow that already exists."
+    />
+    <Steps items={steps} />
+  </Section>
+
+  <Section>
+    <SectionHead title="What the ledger guarantees" lede="Each rule is an invariant with its own tests, and the simulation runs fleets of devices against all of them." />
+    <FeatureGrid items={guarantees} />
+  </Section>
+
+  <Section>
+    <Split>
+      <h2>Limits follow the hardware</h2>
+      <p>
+        A smart card keeps its counter in a secure element bound to its key. A phone cannot, so a phone restored from a
+        backup, or cloned, can repeat a counter. The ledger catches that after the fact as a conflict, and phones get lower
+        limits for it.
+      </p>
+      <ul>
+        <li>At most 5,000 ETB of open escrow per customer, across all devices.</li>
+        <li>Platforms can lower a limit or turn a tier off, never raise one.</li>
+        <li>Every tier gets 7 days of grace after a voucher expires.</li>
+      </ul>
+      <div slot="visual" class="tiers">
+        <table>
+          <thead>
+            <tr><th>Tier</th><th>Device</th><th class="r">Per voucher</th><th class="r">Lifetime</th></tr>
+          </thead>
+          <tbody>
+            {
+              tiers.map((t) => (
+                <tr>
+                  <td><span class="tier">{t.tier}</span></td>
+                  <td>{t.device}</td>
+                  <td class="r num">{t.limit}</td>
+                  <td class="r">{t.life}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </Split>
+  </Section>
+
+  <Section>
+    <Split reverse>
+      <h2>One call reserves the allowance</h2>
+      <p>
+        Issue a voucher for an active device. The ledger checks the tier limit and the customer cap, posts the escrow entry
+        and signs the voucher in one transaction. A retry with the same idempotency key returns the same voucher.
+      </p>
+      <p>The voucher’s first counter always comes after every counter the ledger has seen for the device, so a late receipt from an older voucher never collides with the new one.</p>
+      <div slot="visual" class="codes">
+        <CodeBlock title="Request" lang="bash" code={request} />
+        <CodeBlock title="201 Created" lang="json" code={response} />
+      </div>
+    </Split>
+  </Section>
+
+  <Section space="md">
+    <Callout tone="caution" title="Status">
+      Protocol v1 is built through device registration, vouchers, receipts, settlement, expiry, conflicts and the offline
+      simulation. Not built yet: closing a voucher early and payee acknowledgements. The protocol is waiting for an
+      external security review. See the <a href="/docs/offline/protocol/">protocol</a> for details.
+    </Callout>
+  </Section>
+</MarketingPage>
+
+<style>
+  .tiers {
+    overflow-x: auto;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    color: var(--mz-faint);
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    text-align: left;
+    white-space: nowrap;
+  }
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  .r {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .num {
+    font-family: var(--mz-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .tier {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--mz-line);
+    border-radius: 8px;
+    font-family: var(--mz-mono);
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .codes {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+</style>
