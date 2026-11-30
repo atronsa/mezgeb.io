@@ -1,0 +1,213 @@
+---
+/**
+ * Use-case page: mobile wallets and merchant payments. Built on the
+ * MarketingPage template. Every entry shown is a worked example from
+ * docs/accounting/entries/ (E01, E06, E07, E15) and the chart of accounts.
+ */
+import MarketingPage from '../../layouts/MarketingPage.astro';
+import Section from '../../components/ui/Section.astro';
+import SectionHead from '../../components/ui/SectionHead.astro';
+import Steps from '../../components/ui/Steps.astro';
+import FeatureGrid from '../../components/ui/FeatureGrid.astro';
+import Split from '../../components/ui/Split.astro';
+import EntryTable from '../../components/ui/EntryTable.astro';
+import type { Feature } from '../../components/ui/types';
+
+const flow = [
+  { title: 'Deposit', body: 'Money arrives in the platform’s bank account and the customer’s wallet grows by the same amount.', meta: 'E01' },
+  { title: 'Transfer', body: 'One customer pays another. Two wallet lines, no fee, nothing leaves the platform.', meta: 'E06' },
+  { title: 'Pay a merchant', body: 'The payment and the fee post together as one entry, so a fee is never charged on a failed payment.', meta: 'E07' },
+  { title: 'Settle', body: 'At the end of the day the merchant’s balance moves to a pending settlement, then out of the bank.', meta: 'E15' },
+  { title: 'Withdraw', body: 'A customer cashes out. The money is held as pending until the bank confirms the payout.', meta: 'E02 · E03' },
+];
+
+const capabilities: Feature[] = [
+  { icon: 'retry', title: 'Idempotent posting', body: 'Each request carries an idempotency key, so an app that retries on a bad connection never charges twice.', meta: 'INV-13' },
+  { icon: 'lock', title: 'Holds', body: 'Reserve money for a pending payment, then capture or release it. A capture never exceeds the hold.', meta: 'INV-16 · INV-17' },
+  { icon: 'balance', title: 'Refunds and disputes', body: 'Refunds never exceed the original payment. Disputed merchant funds are held apart until resolved.', meta: 'INV-15 · ADR-0015' },
+  { icon: 'match', title: 'Reconciliation', body: 'Bank statements are matched to the ledger. An unexplained deposit gets its own suspense item.', meta: 'ADR-0020' },
+  { icon: 'calendar', title: 'Accounting periods', body: 'Close a period and its balances are fixed. Nothing posts into it again; late events land in the open period.', meta: 'INV-10' },
+  { icon: 'offline', title: 'Offline payments', body: 'Customers can keep paying where the network drops, against escrow reserved while online.', meta: 'E16–E18', href: '/product/offline-payments/' },
+];
+
+const accounts = [
+  { code: '1010', name: 'Bank: customer funds', kind: 'Asset' },
+  { code: '1020', name: 'Bank: operating account', kind: 'Asset' },
+  { code: '2010', name: 'Customer wallets', kind: 'Liability' },
+  { code: '2020', name: 'Pending withdrawals', kind: 'Liability' },
+  { code: '2030', name: 'Merchant balances', kind: 'Liability' },
+  { code: '2040', name: 'Pending merchant settlements', kind: 'Liability' },
+  { code: '4010', name: 'Payment fee revenue', kind: 'Revenue' },
+];
+---
+
+<MarketingPage
+  title="Mobile wallets · Mezgeb"
+  description="The books behind a mobile wallet: deposits, transfers, merchant payments with fees, settlements and withdrawals, each one balanced entry."
+  hero={{
+    crumbs: [{ label: 'Use cases', href: '/#features' }, { label: 'Mobile wallets' }],
+    badge: 'Use case',
+    title: 'The books behind a mobile wallet',
+    lede: 'Deposits, transfers, merchant payments with fees, settlements and withdrawals. Each is one balanced entry, posted completely or not at all.',
+    primary: { label: 'See every entry', href: '/docs/accounting/entries/' },
+    secondary: { label: 'Chart of accounts', href: '/docs/accounting/chart-of-accounts/' },
+  }}
+  related={{
+    items: [
+      { label: 'Accounting', title: 'Chart of accounts', description: 'Every account a wallet platform needs, and why.', href: '/docs/accounting/chart-of-accounts/' },
+      { label: 'Entries', title: 'Payments', description: 'Transfers, QR, card and fingerprint payments with fees.', href: '/docs/accounting/entries/payments/' },
+      { label: 'Entries', title: 'Deposits and withdrawals', description: 'Money in and out, including bank rejections and returns.', href: '/docs/accounting/entries/deposits-and-withdrawals/' },
+      { label: 'Entries', title: 'Refunds and corrections', description: 'Reversals that never rewrite history.', href: '/docs/accounting/entries/refunds-and-corrections/' },
+      { label: 'API', title: 'API guide', description: 'Authentication, idempotency, pagination and errors.', href: '/docs/api/' },
+    ],
+  }}
+>
+  <EntryTable
+    slot="visual"
+    title="QR merchant payment with fee"
+    ref="E07"
+    href="/docs/accounting/entries/payments/"
+    lines={[
+      { account: '2010:cust-abebe', name: 'Customer wallet', type: 'Liability', dr: 10000 },
+      { account: '2030:merch-coffee', name: 'Merchant balance', type: 'Liability', cr: 9800 },
+      { account: '4010', name: 'Payment fee revenue', type: 'Revenue', cr: 200 },
+    ]}
+  />
+
+  <Section>
+    <SectionHead title="Follow the money" lede="A wallet platform’s day, from the first deposit to the merchant’s payout. Every step is a worked example in the docs." />
+    <Steps items={flow} />
+  </Section>
+
+  <Section>
+    <Split>
+      <h2>Customer money never mixes with yours</h2>
+      <p>
+        Customer funds and the platform’s own money sit in different bank accounts. Wallets, merchant balances and money in
+        transit each have their own control account, with one sub-account per customer, merchant or payout.
+      </p>
+      <ul>
+        <li>Fees become revenue only when they are earned, inside the payment entry.</li>
+        <li>Merchants are paid from their own control account, separate from customer wallets.</li>
+        <li>Money on its way to a bank is visible as pending until the bank confirms it.</li>
+      </ul>
+      <div slot="visual" class="coa">
+        <div class="coa-h">Chart of accounts <span>excerpt</span></div>
+        <ul>
+          {
+            accounts.map((a) => (
+              <li>
+                <code>{a.code}</code>
+                <span class="n">{a.name}</span>
+                <span class="k">{a.kind}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+
+  <Section>
+    <SectionHead title="Three entries, three balanced stories" lede="Shown exactly as the accounting docs book them. The build fails if any of them stops balancing." />
+    <div class="entries">
+      <EntryTable
+        compact
+        title="Deposit via bank"
+        ref="E01"
+        href="/docs/accounting/entries/deposits-and-withdrawals/"
+        lines={[
+          { account: '1010', name: 'Bank: customer funds', type: 'Asset', dr: 100000 },
+          { account: '2010:cust-abebe', name: 'Customer wallet', type: 'Liability', cr: 100000 },
+        ]}
+      />
+      <EntryTable
+        compact
+        title="P2P transfer"
+        ref="E06"
+        href="/docs/accounting/entries/payments/"
+        lines={[
+          { account: '2010:cust-abebe', name: 'Customer wallet', type: 'Liability', dr: 15000 },
+          { account: '2010:cust-hana', name: 'Customer wallet', type: 'Liability', cr: 15000 },
+        ]}
+      />
+      <EntryTable
+        compact
+        title="Merchant settlement started"
+        ref="E15"
+        href="/docs/accounting/entries/settlement/"
+        lines={[
+          { account: '2030:merch-coffee', name: 'Merchant balance', type: 'Liability', dr: 10780 },
+          { account: '2040:stl-0001', name: 'Pending settlements', type: 'Liability', cr: 10780 },
+        ]}
+      />
+    </div>
+  </Section>
+
+  <Section>
+    <SectionHead title="Everything else a wallet needs" />
+    <FeatureGrid items={capabilities} />
+  </Section>
+</MarketingPage>
+
+<style>
+  .coa {
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  .coa-h {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-weight: 600;
+  }
+  .coa-h span {
+    color: var(--mz-faint);
+    font-weight: 400;
+    font-size: 12.5px;
+  }
+  .coa ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .coa li {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-size: 14px;
+  }
+  .coa li:last-child {
+    border-bottom: 0;
+  }
+  .coa li::before {
+    display: none;
+  }
+  .coa code {
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    color: var(--mz-muted);
+  }
+  .n {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .k {
+    color: var(--mz-faint);
+    font-size: 12.5px;
+  }
+  .entries {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+</style>
