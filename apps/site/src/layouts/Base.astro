@@ -9,13 +9,17 @@ import '@fontsource-variable/geist-mono';
 import '../styles/tokens.css';
 import Nav from '../components/site/Nav.astro';
 import Footer from '../components/site/Footer.astro';
+import FooterCta from '../components/site/FooterCta.astro';
+import { defaultCta, type Cta } from '../data/site';
 
 interface Props {
   title: string;
   description: string;
+  /** The closing card above the footer; false leaves it out. */
+  cta?: Cta | false;
 }
 
-const { title, description } = Astro.props;
+const { title, description, cta = defaultCta } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -59,7 +63,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <main id="main">
       <slot />
     </main>
-    <Footer />
+    {cta && <FooterCta {...cta} />}
+    <Footer joined={!!cta} />
     <script>
       // Scroll reveal: [data-reveal] blocks fade up once as they enter the screen.
       const io = new IntersectionObserver(

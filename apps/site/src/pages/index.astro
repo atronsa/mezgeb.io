@@ -16,11 +16,10 @@ import Section from '../components/ui/Section.astro';
 import SectionHead from '../components/ui/SectionHead.astro';
 import FeatureGrid from '../components/ui/FeatureGrid.astro';
 import Accordion from '../components/ui/Accordion.astro';
-import CtaBand from '../components/ui/CtaBand.astro';
 import { meta, features, faq, closing } from '../data/home';
 ---
 
-<Base title={meta.title} description={meta.description}>
+<Base title={meta.title} description={meta.description} cta={closing}>
   <Hero />
   <BuiltOn />
   <Problem />
@@ -41,5 +40,4 @@ import { meta, features, faq, closing } from '../data/home';
     <Accordion items={faq.items} />
   </Section>
 
-  <CtaBand {...closing} />
 </Base>

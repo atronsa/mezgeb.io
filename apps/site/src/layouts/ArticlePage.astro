@@ -7,8 +7,6 @@ import Base from './Base.astro';
 import Breadcrumbs from '../components/ui/Breadcrumbs.astro';
 import Prose from '../components/ui/Prose.astro';
 import Callout from '../components/ui/Callout.astro';
-import CtaBand from '../components/ui/CtaBand.astro';
-import { defaultCta } from '../data/site';
 
 interface Props {
   title: string;
@@ -58,7 +56,6 @@ const dateText = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long
     </div>
   </article>
 
-  <CtaBand {...defaultCta} />
 </Base>
 
 <style>
