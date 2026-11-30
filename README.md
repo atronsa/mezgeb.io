@@ -46,8 +46,8 @@ in [`wrangler.jsonc`](wrangler.jsonc). Its build settings:
 |---|---|
 | Build command | `pnpm run build` |
 | Deploy command | `pnpm exec wrangler deploy` |
-| Preview command | `pnpm exec wrangler versions upload` |
-| Root directory | *(empty: repo root)* |
+| Version command (PR previews) | `pnpm exec wrangler versions upload` |
+| Root directory | `/` (repo root) |
 | Build variables | `NODE_VERSION=24`, `PNPM_VERSION=11.28.11`, `CI=true` |
 
 Keep `NODE_VERSION` and `PNPM_VERSION` in step with `.nvmrc` and
