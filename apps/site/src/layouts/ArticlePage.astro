@@ -1,0 +1,142 @@
+---
+/**
+ * Template for blog posts and other dated articles. Used by
+ * src/pages/blog/[...slug].astro with entries from src/content/blog/.
+ */
+import Base from './Base.astro';
+import Breadcrumbs from '../components/ui/Breadcrumbs.astro';
+import Prose from '../components/ui/Prose.astro';
+import Callout from '../components/ui/Callout.astro';
+import CtaBand from '../components/ui/CtaBand.astro';
+import { defaultCta } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  date: Date;
+  author: string;
+  tags?: string[];
+  minutes: number;
+  draft?: boolean;
+}
+
+const { title, description, date, author, tags = [], minutes, draft = false } = Astro.props;
+const dateText = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+
+<Base title={`${title} · Mezgeb`} description={description}>
+  <article>
+    <header class="wrap head">
+      <Breadcrumbs items={[{ label: 'Blog', href: '/blog/' }, { label: title }]} />
+      {tags.length > 0 && (
+        <ul class="tags">
+          {tags.map((t) => <li>{t}</li>)}
+        </ul>
+      )}
+      <h1>{title}</h1>
+      <p class="lede">{description}</p>
+      <p class="meta">
+        <time datetime={date.toISOString()}>{dateText}</time>
+        <span aria-hidden="true">·</span>
+        <span>{minutes} min read</span>
+        <span aria-hidden="true">·</span>
+        <span>{author}</span>
+      </p>
+    </header>
+
+    <div class="wrap body">
+      {
+        draft && (
+          <Callout tone="caution" title="Draft">
+            Only visible in development. Set <code>draft: false</code> in the post's front matter to publish it.
+          </Callout>
+        )
+      }
+      <Prose>
+        <slot />
+      </Prose>
+    </div>
+  </article>
+
+  <CtaBand {...defaultCta} />
+</Base>
+
+<style>
+  article {
+    position: relative;
+    isolation: isolate;
+  }
+  .head {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    max-width: 900px;
+    margin-top: -72px;
+    padding-top: calc(72px + clamp(40px, 6vw, 80px));
+    padding-bottom: clamp(36px, 5vw, 56px);
+    text-align: center;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tags li {
+    padding: 2px 10px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    color: var(--mz-muted);
+    font-size: 12px;
+  }
+  h1 {
+    font-size: clamp(32px, 4.8vw, 56px);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+  }
+  .lede {
+    max-width: 60ch;
+    color: var(--mz-muted);
+    font-size: clamp(16px, 1.5vw, 18.5px);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    color: var(--mz-faint);
+    font-size: 13.5px;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    padding-top: clamp(24px, 4vw, 48px);
+    border-top: 1px solid var(--mz-line);
+    max-width: 900px;
+  }
+  .body :global(.callout) {
+    width: 100%;
+    max-width: 68ch;
+  }
+  .body :global(.prose) {
+    width: 100%;
+  }
+  code {
+    font-family: var(--mz-mono);
+    font-size: 0.9em;
+  }
+  @media (max-width: 900px) {
+    .head {
+      margin-top: -64px;
+      padding-top: calc(64px + 40px);
+    }
+  }
+</style>

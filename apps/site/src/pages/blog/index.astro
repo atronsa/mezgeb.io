@@ -1,0 +1,135 @@
+---
+/** Blog index. Posts live in src/content/blog/; drafts show in dev only. */
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/ui/PageHero.astro';
+import Section from '../../components/ui/Section.astro';
+import { getPosts, minutesToRead, formatDate } from '../../data/blog';
+
+const posts = await getPosts();
+---
+
+<Base title="Blog · Mezgeb" description="How Mezgeb is designed and built: decisions, trade-offs and what each step proved.">
+  <PageHero
+    crumbs={[{ label: 'Blog' }]}
+    title="Notes from the ledger"
+    lede="How Mezgeb is designed and built: the decisions, the trade-offs and what each step proved."
+  />
+
+  <Section space="md">
+    {
+      posts.length === 0 ? (
+        <div class="empty">
+          <p class="t">The first posts are on their way.</p>
+          <p>
+            Until then, the <a href="/docs/adr/">decision records</a> and <a href="/docs/evidence/">evidence reports</a>{' '}
+            tell the story in full.
+          </p>
+        </div>
+      ) : (
+        <ol class="posts">
+          {posts.map((p) => (
+            <li>
+              <a href={`/blog/${p.id}/`}>
+                <span class="meta">
+                  <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+                  <span aria-hidden="true">·</span>
+                  {minutesToRead(p)} min read
+                  {p.data.draft && <span class="draft">Draft</span>}
+                </span>
+                <span class="t">{p.data.title}</span>
+                <span class="d">{p.data.description}</span>
+                <span class="more">Read the post →</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+  </Section>
+</Base>
+
+<style>
+  .posts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--mz-line);
+  }
+  .posts a {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-areas:
+      'meta t'
+      'meta d'
+      'meta more';
+    gap: 6px 32px;
+    padding: 28px 4px;
+    border-bottom: 1px solid var(--mz-line);
+    transition: background-color 0.2s;
+  }
+  .posts a:hover {
+    background: color-mix(in srgb, var(--mz-subtle) 60%, transparent);
+  }
+  .meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    color: var(--mz-faint);
+    font-size: 13.5px;
+  }
+  .draft {
+    padding: 0 8px;
+    border: 1px dashed var(--mz-warn);
+    border-radius: 999px;
+    color: var(--mz-warn);
+    font-size: 11.5px;
+  }
+  .t {
+    grid-area: t;
+    font-size: clamp(19px, 2vw, 23px);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .d {
+    grid-area: d;
+    max-width: 62ch;
+    color: var(--mz-muted);
+  }
+  .more {
+    grid-area: more;
+    margin-top: 6px;
+    color: var(--mz-muted);
+    font-size: 13.5px;
+  }
+  .posts a:hover .more {
+    color: var(--mz-cherry);
+  }
+  .empty {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 48px 24px;
+    border: 1px dashed var(--mz-line);
+    border-radius: 18px;
+    text-align: center;
+    color: var(--mz-muted);
+  }
+  .empty .t {
+    color: var(--mz-fg);
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .empty a {
+    color: var(--mz-fg);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (max-width: 720px) {
+    .posts a {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'meta' 't' 'd' 'more';
+    }
+  }
+</style>
