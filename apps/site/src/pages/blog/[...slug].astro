@@ -1,0 +1,25 @@
+---
+import { render } from 'astro:content';
+import ArticlePage from '../../layouts/ArticlePage.astro';
+import { getPosts, minutesToRead } from '../../data/blog';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<ArticlePage
+  title={post.data.title}
+  description={post.data.description}
+  date={post.data.date}
+  author={post.data.author}
+  tags={post.data.tags}
+  minutes={minutesToRead(post)}
+  draft={post.data.draft}
+>
+  <Content />
+</ArticlePage>
