@@ -1,11 +1,35 @@
-// Cloudflare Worker that serves the built site (apps/site/dist) as static files.
+// Cloudflare Worker for mezgeb.io.
 // Workers Builds runs `pnpm run build`, then `npx wrangler@4.161.0 deploy`.
+//
+// Static files in apps/site/dist are served directly. Only /api/* runs the
+// Worker code in worker/index.ts (the release-notes signup), which stores
+// addresses in the D1 database below. Schema: migrations/.
 {
   "name": "mezgeb-io",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./apps/site/dist",
+    "binding": "ASSETS",
     // Astro writes 404.html; serve it for unknown paths.
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mezgeb-subscribers",
+      // From `npx wrangler@4.161.0 d1 create mezgeb-subscribers` (see README).
+      "database_id": "fadceb4c-7da8-4578-a6fc-521f75aea8f9",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // At most 5 signups a minute from one IP address.
+  "ratelimits": [
+    {
+      "name": "SUBSCRIBE_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ]
 }
