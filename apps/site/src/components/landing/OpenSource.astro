@@ -1,0 +1,189 @@
+---
+/** The open-source strip: a short pitch, a copyable clone command and the project links. */
+import Icon from '../ui/Icon.astro';
+import Button from '../ui/Button.astro';
+import { openSource } from '../../data/home';
+---
+
+<section class="oss" id="open-source">
+  <div class="wrap">
+    <div class="strip" data-reveal>
+      <div class="text">
+        <span class="gh" aria-hidden="true"><Icon name="github" size={22} /></span>
+        <div>
+          <h2>{openSource.title}</h2>
+          <p>{openSource.lede}</p>
+          <ul class="facts">
+            {openSource.facts.map((f) => <li>{f}</li>)}
+          </ul>
+        </div>
+      </div>
+
+      <div class="side">
+        <button class="clone" type="button" data-clone={openSource.clone} aria-label="Copy the clone command">
+          <span class="prompt" aria-hidden="true">$</span>
+          <code>{openSource.clone}</code>
+          <span class="copied" data-copied>Copy</span>
+        </button>
+        <div class="links">
+          {
+            openSource.links.map((l, i) => (
+              <Button href={l.href} variant={i === 0 ? 'primary' : 'ghost'} size="sm" icon={l.icon}>
+                {l.label}
+              </Button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-clone]').forEach((btn) => {
+    const label = btn.querySelector<HTMLElement>('[data-copied]')!;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.clone ?? '');
+        label.textContent = 'Copied';
+      } catch {
+        label.textContent = 'Select and copy';
+      }
+      setTimeout(() => (label.textContent = 'Copy'), 1600);
+    });
+  });
+</script>
+
+<style>
+  .oss {
+    padding-top: clamp(80px, 11vw, 128px);
+  }
+  .strip {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+    padding: clamp(24px, 4vw, 44px);
+    border: 1px solid var(--mz-line);
+    border-radius: clamp(18px, 2.4vw, 24px);
+    background: var(--mz-surface);
+    overflow: hidden;
+  }
+  /* A faint sheen that sweeps across once the strip is shown. */
+  .strip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--mz-fg) 5%, transparent) 50%, transparent 60%);
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+  .strip:global(.in)::after {
+    animation: sheen 1.6s 0.3s var(--mz-ease) forwards;
+  }
+  @keyframes sheen {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  .text {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+  }
+  .gh {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border: 1px solid var(--mz-line);
+    border-radius: 14px;
+    background: var(--mz-subtle);
+  }
+  h2 {
+    font-size: clamp(22px, 2.6vw, 28px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  p {
+    margin-top: 8px;
+    color: var(--mz-muted);
+    font-size: 15px;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .facts li {
+    padding: 3px 10px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    color: var(--mz-muted);
+    font-family: var(--mz-mono);
+    font-size: 11.5px;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .clone {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--mz-line);
+    border-radius: 12px;
+    background: var(--mz-subtle);
+    color: var(--mz-fg);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.18s;
+  }
+  .clone:hover {
+    border-color: color-mix(in srgb, var(--mz-fg) 30%, var(--mz-line));
+  }
+  .prompt {
+    color: var(--mz-faint);
+    font-family: var(--mz-mono);
+  }
+  code {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--mz-mono);
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .copied {
+    flex: none;
+    color: var(--mz-muted);
+    font-size: 12px;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  @media (max-width: 860px) {
+    .strip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 480px) {
+    .text {
+      flex-direction: column;
+    }
+  }
+</style>
