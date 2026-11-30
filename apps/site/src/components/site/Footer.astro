@@ -2,7 +2,7 @@
 /**
  * The ink band at the bottom of every marketing page, dark in both themes.
  * Links, the licence line, and the Amharic wordmark መዝገብ ("ledger") set
- * huge and cut off by the bottom edge.
+ * huge and cut off by the bottom edge, plus the contact address.
  *
  * When the page has a closing card (FooterCta), the band starts behind that
  * card and this element only continues it; otherwise the band begins here
@@ -12,7 +12,7 @@
  */
 import Logo from './Logo.astro';
 import Icon from '../ui/Icon.astro';
-import { footer, repo } from '../../data/site';
+import { contactEmail, footer, repo } from '../../data/site';
 import source from '../../../generated/source.json';
 
 interface Props {
@@ -37,6 +37,10 @@ const external = (href: string) => /^https?:/.test(href);
             <Icon name="github" size={16} />
             <span>View the source</span>
             <Icon name="arrow-right" size={14} class="go" />
+          </a>
+          <a class="pill" href={`mailto:${contactEmail}`}>
+            <Icon name="mail" size={16} />
+            <span>{contactEmail}</span>
           </a>
         </div>
       </div>

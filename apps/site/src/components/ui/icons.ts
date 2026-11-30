@@ -5,6 +5,7 @@
 export const icons = {
   'arrow-right': { d: 'M5 12h14M13 6l6 6-6 6' },
   check: { d: 'M5 12.5l4.5 4.5L19 7' },
+  mail: { d: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3.5 6.5 12 13l8.5-6.5' },
   plus: { d: 'M12 5v14M5 12h14' },
   moon: { d: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z' },
   sun: {
