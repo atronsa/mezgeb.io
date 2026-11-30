@@ -19,6 +19,17 @@ export default defineConfig({
       title: 'Mezgeb',
       description: 'An open-source double-entry ledger with offline sync and signed transactions.',
       favicon: '/favicon.svg',
+      logo: {
+        light: './src/assets/logo-light.svg',
+        dark: './src/assets/logo-dark.svg',
+        alt: '',
+      },
+      customCss: [
+        '@fontsource-variable/geist',
+        '@fontsource-variable/geist-mono',
+        './src/styles/tokens.css',
+        './src/styles/starlight.css',
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/atronsa/mezgeb' }],
       plugins: [
         starlightLinksValidator(),

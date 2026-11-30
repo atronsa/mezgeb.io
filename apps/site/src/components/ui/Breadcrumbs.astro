@@ -1,0 +1,53 @@
+---
+/** Where this page sits. The last item is the current page and is not a link. */
+export interface Crumb {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  items: Crumb[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol>
+    {
+      items.map((c, i) => (
+        <li>
+          {c.href && i < items.length - 1 ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--mz-faint);
+  }
+  li + li::before {
+    content: '/';
+    margin-right: 6px;
+    color: var(--mz-line);
+  }
+  a {
+    color: var(--mz-muted);
+    transition: color 0.15s;
+  }
+  a:hover {
+    color: var(--mz-fg);
+  }
+  [aria-current] {
+    color: var(--mz-fg);
+  }
+</style>

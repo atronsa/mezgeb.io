@@ -1,0 +1,44 @@
+---
+/**
+ * A bordered card. `featured` lifts it with a solid surface and shadow
+ * (ChatDeck's middle pricing card). With `href` the whole card is a link.
+ */
+interface Props {
+  href?: string;
+  featured?: boolean;
+  class?: string;
+}
+
+const { href, featured = false, class: className } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag class:list={['card', { featured, link: href }, className]} href={href}>
+  <slot />
+</Tag>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: clamp(22px, 2.6vw, 28px);
+    border: 1px solid var(--mz-line);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--mz-surface) 55%, transparent);
+  }
+  .featured {
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  .link {
+    transition:
+      border-color 0.2s,
+      transform 0.2s var(--mz-ease);
+  }
+  .link:hover {
+    border-color: color-mix(in srgb, var(--mz-fg) 35%, var(--mz-line));
+    transform: translateY(-2px);
+  }
+</style>

@@ -1,0 +1,84 @@
+---
+/** "Read more" cards linking into the docs or to other pages. */
+interface Props {
+  title?: string;
+  items: { title: string; description: string; href: string; label?: string }[];
+}
+
+const { title = 'Go deeper', items } = Astro.props;
+---
+
+<div class="related">
+  <h2>{title}</h2>
+  <div class="grid">
+    {
+      items.map((l) => (
+        <a class="card" href={l.href}>
+          {l.label && <span class="label">{l.label}</span>}
+          <span class="t">{l.title}</span>
+          <span class="d">{l.description}</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  h2 {
+    margin-bottom: 24px;
+    font-size: clamp(22px, 2.6vw, 28px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 14px;
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 20px 44px 20px 20px;
+    border: 1px solid var(--mz-line);
+    border-radius: 14px;
+    background: var(--mz-surface);
+    transition:
+      border-color 0.2s,
+      transform 0.2s var(--mz-ease);
+  }
+  .card:hover {
+    border-color: color-mix(in srgb, var(--mz-fg) 35%, var(--mz-line));
+    transform: translateY(-2px);
+  }
+  .label {
+    font-family: var(--mz-mono);
+    font-size: 11px;
+    color: var(--mz-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .t {
+    font-weight: 600;
+  }
+  .d {
+    color: var(--mz-muted);
+    font-size: 13.5px;
+  }
+  .arrow {
+    position: absolute;
+    top: 20px;
+    right: 18px;
+    color: var(--mz-faint);
+    transition:
+      transform 0.2s var(--mz-ease),
+      color 0.2s;
+  }
+  .card:hover .arrow {
+    color: var(--mz-cherry);
+    transform: translateX(3px);
+  }
+</style>

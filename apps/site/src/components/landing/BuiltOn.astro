@@ -1,0 +1,66 @@
+---
+import { builtOn } from '../../data/home';
+---
+
+<section class="built">
+  <div class="wrap">
+    <p class="label">{builtOn.label}</p>
+    <div class="marquee">
+      <ul class="track">
+        {builtOn.items.map((item) => <li>{item}</li>)}
+        {builtOn.items.map((item) => <li class="dup" aria-hidden="true">{item}</li>)}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .built {
+    padding-block: 72px 0;
+    text-align: center;
+  }
+  .label {
+    font-size: 13px;
+    color: var(--mz-muted);
+  }
+  .marquee {
+    margin-top: 22px;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+  }
+  .track {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 56px;
+    width: max-content;
+    animation: slide 36s linear infinite;
+  }
+  /* Half the gap is added so the loop lines up exactly. */
+  .track li {
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--mz-muted);
+  }
+  @keyframes slide {
+    to {
+      transform: translateX(calc(-50% - 28px));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee {
+      mask-image: none;
+    }
+    .track {
+      animation: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: auto;
+      gap: 16px 40px;
+    }
+    .dup {
+      display: none;
+    }
+  }
+</style>

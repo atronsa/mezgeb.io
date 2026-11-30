@@ -1,0 +1,89 @@
+---
+/** Features in a hairline grid, ChatDeck-style. Cells with `href` are links. */
+import Icon from './Icon.astro';
+import type { Feature } from './types';
+
+interface Props {
+  items: Feature[];
+  columns?: 2 | 3 | 4;
+}
+
+const { items, columns = 3 } = Astro.props;
+---
+
+<div class="grid" style={`--cols:${columns};--cols-md:${Math.min(columns, 2)}`}>
+  {
+    items.map((f) => {
+      const Tag = f.href ? 'a' : 'div';
+      return (
+        <Tag class:list={['cell', { link: f.href }]} href={f.href}>
+          <span class="icon">
+            <Icon name={f.icon} size={20} strokeWidth={1.6} />
+          </span>
+          <h3>{f.title}</h3>
+          <p>{f.body}</p>
+          {f.meta && <span class="meta">{f.meta}</span>}
+        </Tag>
+      );
+    })
+  }
+</div>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    border-top: 1px solid var(--mz-line);
+    border-left: 1px solid var(--mz-line);
+  }
+  .cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: clamp(24px, 3vw, 34px) clamp(20px, 2.6vw, 30px) clamp(26px, 3vw, 36px);
+    border-right: 1px solid var(--mz-line);
+    border-bottom: 1px solid var(--mz-line);
+    transition: background-color 0.2s;
+  }
+  .cell:hover {
+    background: color-mix(in srgb, var(--mz-subtle) 70%, transparent);
+  }
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--mz-line);
+    background: var(--mz-surface);
+    color: var(--mz-fg);
+  }
+  h3 {
+    margin-top: 8px;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  p {
+    color: var(--mz-muted);
+    font-size: 14px;
+  }
+  .meta {
+    margin-top: auto;
+    padding-top: 6px;
+    font-family: var(--mz-mono);
+    font-size: 11.5px;
+    color: var(--mz-faint);
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: repeat(var(--cols-md), minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 600px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

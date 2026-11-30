@@ -1,0 +1,54 @@
+---
+/**
+ * Template for product, use-case and other marketing pages.
+ *
+ *   hero         PageHero props; put an optional visual in the "visual" slot
+ *   (default)    the page's sections, built from components/ui
+ *   related      "Go deeper" link cards at the end
+ *   cta          closing band; defaults to the site-wide one
+ *
+ * Example: src/pages/product/offline-payments.astro
+ */
+import Base from './Base.astro';
+import PageHero from '../components/ui/PageHero.astro';
+import Section from '../components/ui/Section.astro';
+import RelatedLinks from '../components/ui/RelatedLinks.astro';
+import CtaBand from '../components/ui/CtaBand.astro';
+import type { Crumb } from '../components/ui/Breadcrumbs.astro';
+import { defaultCta } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  hero: {
+    title: string;
+    lede?: string;
+    badge?: string;
+    crumbs?: Crumb[];
+    primary?: { label: string; href: string };
+    secondary?: { label: string; href: string };
+  };
+  related?: { title?: string; items: { title: string; description: string; href: string; label?: string }[] };
+  cta?: { title: string; lede?: string; primary: { label: string; href: string }; secondary?: { label: string; href: string } };
+}
+
+const { title, description, hero, related, cta = defaultCta } = Astro.props;
+---
+
+<Base title={title} description={description}>
+  <PageHero {...hero}>
+    {Astro.slots.has('visual') && <slot name="visual" slot="visual" />}
+  </PageHero>
+
+  <slot />
+
+  {
+    related && (
+      <Section space="lg">
+        <RelatedLinks {...related} />
+      </Section>
+    )
+  }
+
+  <CtaBand {...cta} />
+</Base>

@@ -1,0 +1,46 @@
+---
+/** A boxed note. `caution` for limits and things not built yet. */
+interface Props {
+  title?: string;
+  tone?: 'note' | 'caution';
+}
+
+const { title, tone = 'note' } = Astro.props;
+---
+
+<aside class:list={['callout', tone]}>
+  {title && <strong>{title}</strong>}
+  <div class="body"><slot /></div>
+</aside>
+
+<style>
+  .callout {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 18px;
+    border: 1px solid var(--mz-line);
+    border-radius: 14px;
+    background: var(--mz-subtle);
+    font-size: 14px;
+  }
+  .caution {
+    border-color: color-mix(in srgb, var(--mz-warn) 40%, var(--mz-line));
+    background: color-mix(in srgb, var(--mz-warn) 7%, var(--mz-surface));
+  }
+  strong {
+    font-weight: 600;
+  }
+  .caution strong {
+    color: var(--mz-warn);
+  }
+  .body {
+    color: var(--mz-muted);
+  }
+  .body :global(a) {
+    color: var(--mz-fg);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-color: var(--mz-line);
+  }
+</style>

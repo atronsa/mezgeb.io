@@ -1,0 +1,74 @@
+---
+/** Text beside a visual. `reverse` puts the visual on the left on wide screens. */
+interface Props {
+  reverse?: boolean;
+}
+
+const { reverse = false } = Astro.props;
+---
+
+<div class:list={['split', { reverse }]}>
+  <div class="text"><slot /></div>
+  <div class="visual"><slot name="visual" /></div>
+</div>
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
+  }
+  .reverse .text {
+    order: 2;
+  }
+  .text,
+  .visual {
+    min-width: 0;
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .text :global(h2) {
+    font-size: clamp(26px, 3.4vw, 38px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  .text :global(p) {
+    color: var(--mz-muted);
+    font-size: 15.5px;
+  }
+  .text :global(ul) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .text :global(li) {
+    position: relative;
+    padding-left: 22px;
+    font-size: 14.5px;
+  }
+  .text :global(li)::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.62em;
+    width: 8px;
+    height: 1.5px;
+    background: var(--mz-cherry);
+  }
+  @media (max-width: 900px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .reverse .text {
+      order: 0;
+    }
+  }
+</style>

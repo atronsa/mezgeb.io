@@ -1,0 +1,210 @@
+---
+/**
+ * Code examples: one tab per task, each a real v1 request and its documented
+ * response. Without JavaScript every tab shows, stacked; with it, the tabs
+ * switch (arrow keys move between them).
+ */
+import Section from '../ui/Section.astro';
+import SectionHead from '../ui/SectionHead.astro';
+import CodeBlock from '../ui/CodeBlock.astro';
+import Button from '../ui/Button.astro';
+import { code } from '../../data/home';
+---
+
+<Section id="code">
+  <SectionHead badge={code.badge} title={code.title} lede={code.lede} />
+
+  <div class="examples" data-tabs data-reveal>
+    <div class="tabs" role="tablist" aria-label="Examples">
+      {
+        code.tabs.map((t, i) => (
+          <button
+            class="tab"
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-controls={`panel-${t.id}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+          >
+            {t.label}
+          </button>
+        ))
+      }
+      <span class="glider" aria-hidden="true"></span>
+    </div>
+
+    {
+      code.tabs.map((t, i) => (
+        <div class="panel" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} data-panel data-active={i === 0 ? '' : undefined}>
+          <div class="pair">
+            <CodeBlock code={t.request} lang="bash" title="request" />
+            <div class="response">
+              <CodeBlock code={t.response} lang={t.responseLang ?? 'json'} title={t.status} />
+            </div>
+          </div>
+          <p class="note">{t.note}</p>
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="more">
+    <Button href={code.link.href} variant="secondary" iconAfter="arrow-right">{code.link.label}</Button>
+    <Button href="/docs/api/errors/" variant="ghost">Error catalogue</Button>
+  </div>
+</Section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
+    root.classList.add('ready');
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const glider = root.querySelector<HTMLElement>('.glider')!;
+
+    const place = (tab: HTMLElement) => {
+      glider.style.width = `${tab.offsetWidth}px`;
+      glider.style.transform = `translateX(${tab.offsetLeft}px)`;
+    };
+
+    const select = (i: number, focus = false) => {
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-selected', String(i === j));
+        t.tabIndex = i === j ? 0 : -1;
+      });
+      panels.forEach((p, j) => {
+        if (i === j) p.dataset.active = '';
+        else delete p.dataset.active;
+      });
+      place(tabs[i]);
+      tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (focus) tabs[i].focus();
+    };
+
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(i));
+      t.addEventListener('keydown', (e) => {
+        const k = e.key;
+        if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'Home' || k === 'End') {
+          e.preventDefault();
+          const next = k === 'Home' ? 0 : k === 'End' ? tabs.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+          select(next, true);
+        }
+      });
+    });
+
+    const current = () => tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+    new ResizeObserver(() => place(tabs[current()])).observe(root);
+    document.fonts?.ready.then(() => place(tabs[current()]));
+  });
+</script>
+
+<style>
+  .examples {
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+  .tabs {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto 24px;
+    padding: 4px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    background: var(--mz-surface);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mz-muted);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.25s;
+  }
+  .tab:hover,
+  .tab[aria-selected='true'] {
+    color: var(--mz-fg);
+  }
+  .glider {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--mz-subtle);
+    border: 1px solid var(--mz-line);
+    transition:
+      transform 0.45s var(--mz-ease),
+      width 0.45s var(--mz-ease);
+  }
+  .examples:not(:global(.ready)) .glider {
+    display: none;
+  }
+
+  .panel + .panel {
+    margin-top: 40px;
+  }
+  .examples:global(.ready) .panel {
+    margin-top: 0;
+  }
+  .examples:global(.ready) .panel:not([data-active]) {
+    display: none;
+  }
+  .examples:global(.ready) .panel[data-active] .pair {
+    animation: swap 0.45s var(--mz-ease);
+  }
+  @keyframes swap {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .pair :global(pre) {
+    min-height: 260px;
+  }
+  .note {
+    max-width: 680px;
+    margin: 20px auto 0;
+    color: var(--mz-muted);
+    font-size: 14px;
+    text-align: center;
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 32px;
+  }
+  @media (max-width: 980px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pair :global(pre) {
+      min-height: 0;
+    }
+  }
+</style>
