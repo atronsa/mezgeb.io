@@ -20,7 +20,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,24 +28,26 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#fbfbfb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fbfbfb" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mezgeb" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
-    <!-- Same rule as Starlight's ThemeProvider, so the theme matches the docs. -->
+    <!-- Light for new visitors; a saved choice is kept. Same rule as
+         src/components/docs/ThemeProvider.astro, so the docs match. -->
     <script is:inline>
       (() => {
         let stored = null;
         try {
           stored = localStorage.getItem('starlight-theme');
         } catch {}
-        const theme =
-          stored || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-        document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+        const theme = stored === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', theme === 'dark' ? '#000000' : '#fbfbfb');
         // Lets CSS hide [data-reveal] blocks only when the script below can show them.
         if ('IntersectionObserver' in window) document.documentElement.classList.add('js');
       })();

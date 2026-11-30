@@ -52,11 +52,14 @@ import { nav, navCta, repo } from '../../data/site';
   const menu = document.getElementById('menu')!;
   const menuBtn = document.getElementById('menu-btn')!;
 
-  // Theme: same storage key as Starlight, so the docs follow.
+  // Theme: light or dark, saved under the same key as the docs so both match.
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
     btn.addEventListener('click', () => {
-      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
       root.dataset.theme = next;
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', next === 'dark' ? '#000000' : '#fbfbfb');
       try {
         localStorage.setItem('starlight-theme', next);
       } catch {}
@@ -176,6 +179,7 @@ import { nav, navCta, repo } from '../../data/site';
   .icon-btn:hover {
     background: var(--mz-subtle);
   }
+  /* Shows the theme you'd switch to: moon in light mode, sun in dark mode. */
   .icon-btn :global(.sun) {
     display: none;
   }

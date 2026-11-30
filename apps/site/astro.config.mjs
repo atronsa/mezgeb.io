@@ -19,6 +19,11 @@ export default defineConfig({
       title: 'Mezgeb',
       description: 'An open-source double-entry ledger with offline sync and signed transactions.',
       favicon: '/favicon.svg',
+      // Light or dark only: light for new visitors, a saved choice is kept.
+      components: {
+        ThemeProvider: './src/components/docs/ThemeProvider.astro',
+        ThemeSelect: './src/components/docs/ThemeSelect.astro',
+      },
       logo: {
         light: './src/assets/logo-light.svg',
         dark: './src/assets/logo-dark.svg',
