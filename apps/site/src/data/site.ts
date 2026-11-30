@@ -29,6 +29,9 @@ export const defaultCta: Cta = {
   secondary: { label: 'Star on GitHub', href: repo },
 };
 
+/** Public contact address, shown in the footer. */
+export const contactEmail = 'hello@mezgeb.io';
+
 export const footer = {
   about: 'An open-source double-entry ledger with offline payments and signed transactions.',
   columns: [
