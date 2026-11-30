@@ -4,3 +4,9 @@ packages:
 
 # Refuse any package version published less than 14 days ago (in minutes).
 minimumReleaseAge: 20160
+
+# Install scripts are off unless listed here. Wrangler's esbuild and workerd
+# work without theirs: each finds its binary in its platform package.
+allowBuilds:
+  esbuild: false
+  workerd: false
