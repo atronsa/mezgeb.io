@@ -1,0 +1,55 @@
+/*
+  Mezgeb brand tokens, shared by the landing page and the Starlight docs.
+
+  Monochrome base (black, white, cream) with cherry as a small brand accent:
+  the logo's last line, badge dots, link hover and focus rings. Never use
+  cherry for amounts: in a ledger, red reads as a loss.
+
+  Dark is the base, like Starlight. Starlight and the landing page both set
+  data-theme="light" | "dark" on <html> from localStorage['starlight-theme'].
+*/
+:root {
+  --mz-bg: #000000;
+  --mz-surface: #0b0b0b;
+  --mz-subtle: #121212;
+  --mz-panel: #110f0c; /* cream panel, dark version */
+  --mz-fg: #fbfbfb;
+  --mz-muted: #a19d97;
+  --mz-faint: #6e6a65;
+  --mz-line: #222120;
+  --mz-cherry: #d46a6a;
+  --mz-cherry-hover: #e07b7b;
+  --mz-btn-bg: #fbfbfb;
+  --mz-btn-fg: #0a0a0a;
+  --mz-ok: #7fc4a0;
+  --mz-warn: #e0a84a;
+  --mz-invert-bg: #141414; /* closing call-to-action band */
+  --mz-invert-fg: #fbfbfb;
+  --mz-invert-muted: #a19d97;
+  --mz-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 20px 50px -16px rgb(0 0 0 / 0.9);
+  --mz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --mz-font: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mz-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+:root[data-theme='light'] {
+  --mz-bg: #fbfbfb;
+  --mz-surface: #ffffff;
+  --mz-subtle: #f4f4f3;
+  --mz-panel: #f7f3ea; /* cream */
+  --mz-fg: #0a0a0a;
+  --mz-muted: #66625d;
+  --mz-faint: #9a958f;
+  --mz-line: #e6e4e0;
+  --mz-cherry: #b43f3f;
+  --mz-cherry-hover: #a93636;
+  --mz-btn-bg: #0a0a0a;
+  --mz-btn-fg: #fbfbfb;
+  --mz-ok: #2f6b4f;
+  --mz-warn: #a35f00;
+  --mz-invert-bg: #0a0a0a;
+  --mz-invert-fg: #fbfbfb;
+  --mz-invert-muted: #a19d97;
+  --mz-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px -12px rgb(0 0 0 / 0.14);
+}
