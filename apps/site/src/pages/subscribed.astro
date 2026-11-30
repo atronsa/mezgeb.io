@@ -1,0 +1,21 @@
+---
+/**
+ * Where the release-notes form lands without JavaScript, after the Worker
+ * (worker/index.ts) has saved the address. With JavaScript the footer
+ * shows the same message in place.
+ */
+import ProsePage from '../layouts/ProsePage.astro';
+import { contactEmail } from '../data/site';
+---
+
+<ProsePage
+  title="You're on the list"
+  description="You are subscribed to Mezgeb release notes."
+  lede="You'll get one short email when a new version of Mezgeb ships."
+>
+  <p>
+    Changed your mind, or signed up by mistake? Write to <a href={`mailto:${contactEmail}`}>{contactEmail}</a> and
+    we'll take you off the list.
+  </p>
+  <p><a href="/">Back to mezgeb.io</a></p>
+</ProsePage>
