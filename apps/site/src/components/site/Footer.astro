@@ -2,7 +2,8 @@
 /**
  * The ink band at the bottom of every marketing page, dark in both themes.
  * Links, the licence line, and the Amharic wordmark መዝገብ ("ledger") set
- * huge and cut off by the bottom edge, plus the contact address.
+ * huge and cut off by the bottom edge, plus the release-notes signup and
+ * the contact address.
  *
  * When the page has a closing card (FooterCta), the band starts behind that
  * card and this element only continues it; otherwise the band begins here
@@ -12,7 +13,7 @@
  */
 import Logo from './Logo.astro';
 import Icon from '../ui/Icon.astro';
-import { contactEmail, footer, repo } from '../../data/site';
+import { contactEmail, footer, newsletter, repo } from '../../data/site';
 import source from '../../../generated/source.json';
 
 interface Props {
@@ -67,6 +68,35 @@ const external = (href: string) => /^https?:/.test(href);
           ))
         }
       </nav>
+
+      <div class="news">
+        <h2 class="ft-h" id="news-title">{newsletter.title}</h2>
+        <p class="news-lede">{newsletter.lede}</p>
+        <form class="sub" action={newsletter.endpoint} method="post" data-subscribe aria-labelledby="news-title">
+          <label class="sr" for="sub-email">Email address</label>
+          <div class="field">
+            <Icon name="mail" size={17} class="at" />
+            <input
+              id="sub-email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              inputmode="email"
+              spellcheck="false"
+              placeholder="you@company.com"
+            />
+            <button type="submit" aria-label="Subscribe">
+              <Icon name="arrow-right" size={17} class="go" />
+              <Icon name="check" size={17} class="ok" />
+              <span class="spin" aria-hidden="true"></span>
+            </button>
+          </div>
+          <!-- Bots fill every field; people never see this one. -->
+          <input class="trap" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <p class="msg" role="status" aria-live="polite" data-msg></p>
+        </form>
+      </div>
     </div>
 
     <div class="legal">
@@ -90,6 +120,49 @@ const external = (href: string) => /^https?:/.test(href);
   </div>
 </footer>
 
+<script>
+  import { contactEmail } from '../../data/site';
+
+  // Release-notes signup: POST JSON, show the result in place, keep the page.
+  document.querySelectorAll<HTMLFormElement>('[data-subscribe]').forEach((form) => {
+    const input = form.querySelector<HTMLInputElement>('input[type="email"]')!;
+    const trap = form.querySelector<HTMLInputElement>('input[name="company"]')!;
+    const msg = form.querySelector<HTMLElement>('[data-msg]')!;
+    const say = (state: string, text: string) => {
+      form.dataset.state = state;
+      msg.textContent = text;
+    };
+
+    input.addEventListener('input', () => {
+      if (form.dataset.state === 'error' || form.dataset.state === 'invalid') say('', '');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (form.dataset.state === 'busy' || form.dataset.state === 'done') return;
+      const email = input.value.trim();
+      if (!input.checkValidity() || !email) {
+        say('invalid', 'Enter a valid email address.');
+        input.focus();
+        return;
+      }
+      say('busy', 'Subscribing…');
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ email, company: trap.value }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        input.readOnly = true;
+        say('done', 'You’re on the list. See you at the next release.');
+      } catch {
+        say('error', `Couldn’t subscribe right now. Write to ${contactEmail} and we’ll add you.`);
+      }
+    });
+  });
+</script>
+
 <style>
   /* The band always uses the dark palette, whatever the page theme. */
   .ft {
@@ -100,6 +173,7 @@ const external = (href: string) => /^https?:/.test(href);
     --mz-line: rgb(255 255 255 / 0.08);
     --mz-cherry: #d46a6a;
     --mz-warn: #e0a84a;
+    --mz-ok: #7fc4a0;
     color-scheme: dark;
     position: relative;
     isolation: isolate;
@@ -138,8 +212,8 @@ const external = (href: string) => /^https?:/.test(href);
   }
   .top {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 2.6fr);
-    grid-template-areas: 'about links';
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 2.6fr) minmax(0, 1.25fr);
+    grid-template-areas: 'about links news';
     gap: clamp(40px, 5vw, 88px);
   }
   .about-col {
@@ -147,6 +221,9 @@ const external = (href: string) => /^https?:/.test(href);
   }
   .cols {
     grid-area: links;
+  }
+  .news {
+    grid-area: news;
   }
   .about-col {
     display: flex;
@@ -195,6 +272,151 @@ const external = (href: string) => /^https?:/.test(href);
     transform: translateX(2px);
   }
 
+  /* ── Release-notes signup ──────────────────────────────────────── */
+  .news-lede {
+    max-width: 36ch;
+    color: var(--mz-muted);
+    font-size: 14px;
+  }
+  .sub {
+    max-width: 480px;
+    margin-top: 18px;
+  }
+  .sr,
+  .trap {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 50px;
+    padding: 0 5px 0 16px;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.035);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+    transition:
+      border-color 0.2s,
+      background 0.2s,
+      box-shadow 0.2s;
+  }
+  .field:hover {
+    border-color: rgb(255 255 255 / 0.16);
+  }
+  .field:focus-within {
+    border-color: rgb(255 255 255 / 0.28);
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.06);
+  }
+  .field :global(.at) {
+    flex: none;
+    color: var(--mz-faint);
+  }
+  input[type='email'] {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--mz-fg);
+    font: inherit;
+    font-size: 14.5px;
+  }
+  input[type='email']::placeholder {
+    color: var(--mz-faint);
+  }
+  .field button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: #fbfbfb;
+    color: #0a0a0a;
+    cursor: pointer;
+    transition:
+      transform 0.2s var(--mz-ease),
+      background 0.2s;
+  }
+  .field button > :global(*) {
+    grid-area: 1 / 1;
+    transition:
+      opacity 0.2s,
+      transform 0.3s var(--mz-ease);
+  }
+  .field button:hover {
+    background: #fff;
+  }
+  .field button:hover :global(.go) {
+    transform: translateX(2px);
+  }
+  .field button:active {
+    transform: scale(0.94);
+  }
+  .field button :global(.ok),
+  .spin {
+    opacity: 0;
+  }
+  .spin {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgb(0 0 0 / 0.15);
+    border-top-color: #0a0a0a;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .sub[data-state='busy'] .field button :global(.go),
+  .sub[data-state='done'] .field button :global(.go) {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  .sub[data-state='busy'] .spin {
+    opacity: 1;
+  }
+  .sub[data-state='done'] .field button :global(.ok) {
+    opacity: 1;
+  }
+  .sub[data-state='done'] .field button {
+    background: var(--mz-ok);
+    cursor: default;
+  }
+  .sub[data-state='done'] .field {
+    border-color: color-mix(in srgb, var(--mz-ok) 45%, transparent);
+  }
+  .sub[data-state='invalid'] .field,
+  .sub[data-state='error'] .field {
+    border-color: rgb(255 255 255 / 0.3);
+  }
+  .msg {
+    min-height: 1.6em;
+    margin-top: 10px;
+    padding-left: 16px;
+    color: var(--mz-faint);
+    font-size: 12.5px;
+  }
+  .sub[data-state='done'] .msg {
+    color: var(--mz-ok);
+  }
+  .sub[data-state='invalid'] .msg,
+  .sub[data-state='error'] .msg {
+    color: var(--mz-warn);
+  }
+
   .cols {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -209,6 +431,9 @@ const external = (href: string) => /^https?:/.test(href);
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.01em;
+  }
+  .news .ft-h {
+    padding-bottom: 10px;
   }
   ul {
     list-style: none;
@@ -345,10 +570,18 @@ const external = (href: string) => /^https?:/.test(href);
   }
 
   /* ── Small screens ─────────────────────────────────────────────── */
-  @media (max-width: 1100px) {
+  @media (max-width: 1480px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas:
+        'about news'
+        'links links';
+    }
+  }
+  @media (max-width: 760px) {
     .top {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'about' 'links';
+      grid-template-areas: 'about' 'news' 'links';
     }
   }
   @media (max-width: 640px) {

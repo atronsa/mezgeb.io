@@ -32,6 +32,17 @@ export const defaultCta: Cta = {
 /** Public contact address, shown in the footer. */
 export const contactEmail = 'hello@mezgeb.io';
 
+/**
+ * The footer's release-notes signup. The form POSTs JSON `{ email }` to
+ * `endpoint` and expects a 2xx on success; without JavaScript it is a plain
+ * form POST to the same URL.
+ */
+export const newsletter = {
+  title: 'Release notes',
+  lede: 'One short email when a version ships. Unsubscribe any time.',
+  endpoint: '/api/subscribe',
+};
+
 export const footer = {
   about: 'An open-source double-entry ledger with offline payments and signed transactions.',
   columns: [
