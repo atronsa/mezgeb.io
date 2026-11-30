@@ -9,7 +9,7 @@
   "scripts": {
     "sync": "node scripts/sync-mezgeb.mjs",
     "dev": "pnpm sync && pnpm --filter site dev",
-    "build": "pnpm sync && pnpm --filter site build",
+    "build": "pnpm sync && pnpm --filter site build && node scripts/check-links.mjs",
     "check": "pnpm sync && pnpm --filter site check"
   }
 }
