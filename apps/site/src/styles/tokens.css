@@ -26,6 +26,8 @@
   --mz-invert-bg: #141414; /* closing call-to-action band */
   --mz-invert-fg: #fbfbfb;
   --mz-invert-muted: #a19d97;
+  --mz-footer-bg: #0b0b0b; /* the ink band at the bottom of every page */
+  --mz-footer-edge: rgb(255 255 255 / 0.08); /* its top hairline, dark mode only */
   --mz-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 20px 50px -16px rgb(0 0 0 / 0.9);
   --mz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -51,5 +53,7 @@
   --mz-invert-bg: #0a0a0a;
   --mz-invert-fg: #fbfbfb;
   --mz-invert-muted: #a19d97;
+  --mz-footer-bg: #0a0a0a;
+  --mz-footer-edge: transparent;
   --mz-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 40px -12px rgb(0 0 0 / 0.14);
 }

@@ -1,58 +1,210 @@
 ---
+/**
+ * The ink band at the bottom of every marketing page, dark in both themes.
+ * Links, the licence line, and the Amharic wordmark መዝገብ ("ledger") set
+ * huge and cut off by the bottom edge.
+ *
+ * When the page has a closing card (FooterCta), the band starts behind that
+ * card and this element only continues it; otherwise the band begins here
+ * with its own rounded shoulders.
+ *
+ * The wordmark font ('Mezgeb Wordmark') is declared in layouts/Base.astro.
+ */
 import Logo from './Logo.astro';
+import Icon from '../ui/Icon.astro';
 import { footer, repo } from '../../data/site';
 import source from '../../../generated/source.json';
 
+interface Props {
+  /** True when FooterCta is rendered right above. */
+  joined?: boolean;
+}
+const { joined = false } = Astro.props;
+
 const ref = source.ref === 'local' ? 'a local checkout' : source.ref;
+const year = new Date().getFullYear();
+const external = (href: string) => /^https?:/.test(href);
 ---
 
-<footer>
-  <div class="wrap">
-    <div class="cols">
+<footer class:list={['ft', { joined }]}>
+  <div class="wrap wide">
+    <div class="top">
       <div class="about-col">
         <Logo amharic />
         <p class="about">{footer.about}</p>
+        <div class="pills">
+          <a class="pill" href={repo}>
+            <Icon name="github" size={16} />
+            <span>View the source</span>
+            <Icon name="arrow-right" size={14} class="go" />
+          </a>
+        </div>
       </div>
-      {
-        footer.columns.map((col) => (
-          <div>
-            <h4>{col.title}</h4>
-            <ul>
-              {col.links.map((l) => (
-                <li>
-                  <a href={l.href}>{l.label}</a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
+      <nav class="cols" aria-label="Footer">
+        {
+          footer.columns.map((col) => (
+            <div>
+              <h2 class="ft-h">{col.title}</h2>
+              <ul>
+                {col.links.map((l) => (
+                  <li>
+                    <a href={l.href}>
+                      {l.label}
+                      {external(l.href) && (
+                        <span class="ext" aria-hidden="true">
+                          ↗
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </nav>
     </div>
+
     <div class="legal">
-      <span>Apache-2.0 licensed. Not production ready.</span>
-      <span>
-        Docs built from <a href={`${repo}/tree/${source.linkRef}`}>mezgeb @ {ref}</a>
-      </span>
+      <p>
+        <span>© {year} Mezgeb contributors</span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span>Apache-2.0</span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span class="pre"><i aria-hidden="true"></i>Not production ready</span>
+      </p>
+      <p>
+        Docs built from <a href={`${repo}/tree/${source.linkRef}`}>mezgeb @ <code>{ref}</code></a>
+      </p>
+    </div>
+  </div>
+
+  <div class="mark" data-wordmark aria-hidden="true">
+    <div class="mark-inner">
+      <span class="ink" lang="am">መዝገብ</span>
     </div>
   </div>
 </footer>
 
 <style>
-  footer {
-    margin-top: clamp(80px, 11vw, 128px);
-    border-top: 1px solid var(--mz-line);
-    padding-block: 56px 40px;
+  /* The band always uses the dark palette, whatever the page theme. */
+  .ft {
+    --mz-fg: #fbfbfb;
+    --mz-bg: var(--mz-footer-bg);
+    --mz-muted: #a19d97;
+    --mz-faint: #6e6a65;
+    --mz-line: rgb(255 255 255 / 0.08);
+    --mz-cherry: #d46a6a;
+    --mz-warn: #e0a84a;
+    color-scheme: dark;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-top: clamp(88px, 12vw, 144px);
+    border-radius: clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px) 0 0;
+    background: var(--mz-footer-bg);
+    box-shadow: inset 0 1px 0 var(--mz-footer-edge);
+    color: var(--mz-fg);
+    padding-top: clamp(56px, 7vw, 88px);
+  }
+  /* Continuing the band that FooterCta started: no seam, no new shoulders. */
+  .ft.joined {
+    margin-top: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: clamp(56px, 6vw, 80px);
+  }
+  /* A faint light from above, so the black has depth. */
+  .ft::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 480px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(60% 100% at 50% 0%, rgb(255 255 255 / 0.045), transparent 70%);
+  }
+  .ft.joined::before {
+    display: none;
+  }
+
+  /* Footer content runs up to 96rem (1536px, "max-w-9xl"), like the hero ledger. */
+  .wrap.wide {
+    max-width: 96rem;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 2.6fr);
+    grid-template-areas: 'about links';
+    gap: clamp(40px, 5vw, 88px);
+  }
+  .about-col {
+    grid-area: about;
   }
   .cols {
+    grid-area: links;
+  }
+  .about-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .about {
+    max-width: 34ch;
+    color: var(--mz-muted);
+    font-size: 14px;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 13px 0 11px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.03);
+    font-size: 13px;
+    color: var(--mz-fg);
+    transition:
+      background 0.2s,
+      border-color 0.2s;
+  }
+  .pill:hover {
+    background: rgb(255 255 255 / 0.07);
+    border-color: rgb(255 255 255 / 0.16);
+  }
+  .pill :global(svg) {
+    flex: none;
+    color: var(--mz-muted);
+  }
+  .pill :global(.go) {
+    transition: transform 0.25s var(--mz-ease);
+  }
+  .pill:hover :global(.go) {
+    transform: translateX(2px);
+  }
+
+  .cols {
     display: grid;
-    grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 32px;
   }
-  h4 {
-    margin: 0 0 14px;
-    font-size: 13.5px;
+  /* Column titles. A class, not a bare h2, so the global heading reset can't win. */
+  .ft .ft-h {
+    margin: 0;
+    padding-bottom: 20px;
+    color: var(--mz-fg);
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: 0;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
   }
   ul {
     list-style: none;
@@ -60,48 +212,160 @@ const ref = source.ref === 'local' ? 'a local checkout' : source.ref;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    font-size: 13.5px;
-    color: var(--mz-muted);
+    gap: 12px;
+    font-size: 14px;
   }
   ul a {
-    transition: color 0.15s;
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    color: #d6d3cf;
+    transition: color 0.18s;
+  }
+  ul a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s var(--mz-ease);
   }
   ul a:hover {
-    color: var(--mz-fg);
+    color: #fff;
   }
-  .about {
-    max-width: 34ch;
-    margin-top: 14px;
-    color: var(--mz-muted);
-    font-size: 13.5px;
+  ul a:hover::after {
+    transform: scaleX(1);
   }
+  .ext {
+    color: var(--mz-faint);
+    font-size: 11px;
+  }
+
   .legal {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 48px;
+    gap: 14px 24px;
+    margin-top: clamp(56px, 7vw, 88px);
     padding-top: 24px;
     border-top: 1px solid var(--mz-line);
-    font-size: 12.5px;
     color: var(--mz-faint);
+    font-size: 12.5px;
+  }
+  .legal p {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
   }
   .legal a {
+    color: var(--mz-muted);
     text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-decoration-color: rgb(255 255 255 / 0.2);
+    text-underline-offset: 0.25em;
+    transition:
+      color 0.18s,
+      text-decoration-color 0.18s;
   }
-  @media (max-width: 900px) {
-    .cols {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+  .legal a:hover {
+    color: var(--mz-fg);
+    text-decoration-color: currentColor;
+  }
+  .legal code {
+    font-family: var(--mz-mono);
+    font-size: 0.95em;
+  }
+  .pre {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .pre i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mz-warn);
+  }
+  /* ── The wordmark ──────────────────────────────────────────────── */
+  .mark {
+    position: relative;
+    max-width: 96rem;
+    margin: clamp(24px, 4vw, 48px) auto 0;
+    padding-inline: max(16px, 3vw);
+    container-type: inline-size;
+    user-select: none;
+    pointer-events: none;
+  }
+  /* Only the top of the letters shows; the page edge cuts the rest. */
+  .mark-inner {
+    position: relative;
+    height: 21cqw;
+    overflow: hidden;
+  }
+  .mark span {
+    position: absolute;
+    inset: 0 0 auto;
+    display: block;
+    font-family: 'Mezgeb Wordmark', 'Noto Sans Ethiopic', Ebrima, Kefa, Nyala, sans-serif;
+    font-size: 27cqw;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-align: center;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .ink {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.13) 0%, rgb(255 255 255 / 0.05) 55%, rgb(255 255 255 / 0) 80%);
+  }
+  /* As the footer scrolls in, the wordmark rises out of the page edge. */
+  @supports (animation-timeline: view()) {
+    .mark-inner > span {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
     }
-    .about-col {
-      grid-column: 1 / -1;
+    @keyframes rise {
+      from {
+        transform: translateY(45%);
+      }
     }
   }
-  @media (max-width: 560px) {
+
+  /* ── Small screens ─────────────────────────────────────────────── */
+  @media (max-width: 1100px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'about' 'links';
+    }
+  }
+  @media (max-width: 640px) {
     .cols {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 40px;
+    }
+    .legal {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .legal .dot {
+      display: none;
+    }
+    .legal p:first-child {
+      gap: 6px 16px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mark-inner > span {
+      animation: none;
     }
   }
 </style>
