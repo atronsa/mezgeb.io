@@ -1,0 +1,61 @@
+---
+/** An app-window frame: traffic lights, a centered title, an optional status slot. */
+interface Props {
+  title?: string;
+  class?: string;
+}
+
+const { title, class: className } = Astro.props;
+---
+
+<div class:list={['window', className]}>
+  <div class="chrome">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="title">{title}</div>
+    <div class="status"><slot name="status" /></div>
+  </div>
+  <div class="body"><slot /></div>
+</div>
+
+<style>
+  .window {
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--mz-subtle) 60%, transparent),
+      var(--mz-shadow);
+    text-align: left;
+  }
+  .chrome {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    min-height: 42px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--mz-line);
+    color: var(--mz-muted);
+  }
+  .lights {
+    display: flex;
+    gap: 6px;
+  }
+  .lights i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--mz-line);
+  }
+  .title {
+    font-family: var(--mz-mono);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .status {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+</style>

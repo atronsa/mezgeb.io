@@ -1,0 +1,172 @@
+---
+/**
+ * One journal entry as the accounting docs show it: lines, debits, credits
+ * and a total row that must balance. Amounts are minor units (ADR-0005).
+ * The build fails if the entry does not balance.
+ */
+import { fmt } from '../../data/ledger-demo';
+
+export interface EntryLine {
+  account: string;
+  name: string;
+  type?: string;
+  dr?: number;
+  cr?: number;
+}
+
+interface Props {
+  title: string;
+  ref?: string;
+  href?: string;
+  currency?: string;
+  lines: EntryLine[];
+  /** For narrow spots (three across): hides the Type column, stacks code over name. */
+  compact?: boolean;
+}
+
+const { title, ref, href, currency = 'ETB', lines, compact = false } = Astro.props;
+const dr = lines.reduce((s, l) => s + (l.dr ?? 0), 0);
+const cr = lines.reduce((s, l) => s + (l.cr ?? 0), 0);
+if (dr !== cr) throw new Error(`EntryTable "${title}" does not balance: Dr ${dr} ≠ Cr ${cr}`);
+---
+
+<figure class:list={['entry', { compact }]}>
+  <figcaption>
+    <span class="title">{title}</span>
+    {ref && (href ? <a class="ref" href={href}>{ref}</a> : <span class="ref">{ref}</span>)}
+  </figcaption>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Account</th>
+          <th class="type">Type</th>
+          <th class="amt">Debit</th>
+          <th class="amt">Credit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          lines.map((l) => (
+            <tr>
+              <td>
+                <code>{l.account}</code> {l.name}
+              </td>
+              <td class="type">{l.type}</td>
+              <td class="amt">{l.dr ? fmt(l.dr) : ''}</td>
+              <td class="amt">{l.cr ? fmt(l.cr) : ''}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>Total <span class="cur">{currency}</span></td>
+          <td class="type"></td>
+          <td class="amt">{fmt(dr)}</td>
+          <td class="amt">{fmt(cr)}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</figure>
+
+<style>
+  .entry {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+  }
+  .title {
+    font-weight: 600;
+  }
+  .ref {
+    font-family: var(--mz-mono);
+    font-size: 12px;
+    color: var(--mz-faint);
+  }
+  a.ref:hover {
+    color: var(--mz-cherry);
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th {
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    color: var(--mz-faint);
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    text-align: left;
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    white-space: nowrap;
+  }
+  code {
+    font-family: var(--mz-mono);
+    font-size: 12px;
+    color: var(--mz-muted);
+    margin-right: 4px;
+  }
+  .type {
+    color: var(--mz-muted);
+  }
+  .amt {
+    text-align: right;
+    font-family: var(--mz-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  tfoot td {
+    border-bottom: 0;
+    background: var(--mz-subtle);
+    font-weight: 600;
+  }
+  .cur {
+    margin-left: 4px;
+    color: var(--mz-faint);
+    font-weight: 400;
+    font-size: 12px;
+  }
+  .compact .type {
+    display: none;
+  }
+  .compact td:first-child code {
+    display: block;
+    margin: 0 0 1px;
+    font-size: 11.5px;
+  }
+  .compact th,
+  .compact td {
+    padding-inline: 12px;
+  }
+  @media (max-width: 520px) {
+    .type {
+      display: none;
+    }
+    th,
+    td {
+      padding-inline: 12px;
+    }
+  }
+</style>

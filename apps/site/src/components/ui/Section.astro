@@ -1,0 +1,44 @@
+---
+/**
+ * A page section with the standard width and vertical rhythm.
+ *   tone="panel" puts the content in a rounded cream panel (ChatDeck's pricing block).
+ *   space sets the gap above the section: "lg" between major sections, "md" for closer ones.
+ */
+interface Props {
+  id?: string;
+  tone?: 'default' | 'panel';
+  space?: 'none' | 'md' | 'lg';
+  class?: string;
+}
+
+const { id, tone = 'default', space = 'lg', class: className } = Astro.props;
+---
+
+<section id={id} class:list={['section', `space-${space}`, className]}>
+  <div class="wrap">
+    {
+      tone === 'panel' ? (
+        <div class="panel">
+          <slot />
+        </div>
+      ) : (
+        <slot />
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .space-lg {
+    padding-top: clamp(80px, 11vw, 128px);
+  }
+  .space-md {
+    padding-top: clamp(56px, 7vw, 80px);
+  }
+  .panel {
+    background: var(--mz-panel);
+    border: 1px solid var(--mz-line);
+    border-radius: clamp(18px, 2.4vw, 28px);
+    padding: clamp(48px, 7vw, 80px) clamp(14px, 3vw, 40px);
+  }
+</style>

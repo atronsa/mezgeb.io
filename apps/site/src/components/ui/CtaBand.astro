@@ -1,0 +1,90 @@
+---
+/** The closing call to action: a dark band. Ends most pages. */
+import Button from './Button.astro';
+
+interface Props {
+  title: string;
+  lede?: string;
+  primary: { label: string; href: string };
+  secondary?: { label: string; href: string };
+}
+
+const { title, lede, primary, secondary } = Astro.props;
+---
+
+<section class="cta-section">
+  <div class="wrap">
+    <div class="band">
+      <h2>{title}</h2>
+      {lede && <p>{lede}</p>}
+      <div class="actions">
+        <a class="light" href={primary.href}>{primary.label} <span aria-hidden="true">→</span></a>
+        {secondary && <Button href={secondary.href} variant="ghost" class="on-dark">{secondary.label}</Button>}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta-section {
+    padding-top: clamp(80px, 11vw, 128px);
+  }
+  .band {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+    padding: clamp(56px, 8vw, 96px) clamp(20px, 4vw, 48px);
+    border-radius: clamp(18px, 2.4vw, 28px);
+    border: 1px solid var(--mz-line);
+    background: var(--mz-invert-bg);
+    color: var(--mz-invert-fg);
+    isolation: isolate;
+  }
+  h2 {
+    max-width: 18ch;
+    font-size: clamp(30px, 4.4vw, 50px);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+  p {
+    max-width: 54ch;
+    color: var(--mz-invert-muted);
+    font-size: clamp(15.5px, 1.4vw, 17px);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .light {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: #fbfbfb;
+    color: #0a0a0a;
+    font-weight: 500;
+    font-size: 14.5px;
+    transition: transform 0.18s var(--mz-ease), opacity 0.18s;
+  }
+  .light:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+  }
+  .actions :global(.on-dark) {
+    color: var(--mz-invert-muted);
+    height: 46px;
+  }
+  .actions :global(.on-dark:hover) {
+    color: var(--mz-invert-fg);
+  }
+</style>

@@ -1,0 +1,49 @@
+---
+/** Heading block for a section: optional badge, title, optional lede. */
+import Badge from './Badge.astro';
+
+interface Props {
+  title: string;
+  lede?: string;
+  badge?: string;
+  align?: 'center' | 'left';
+  as?: 'h1' | 'h2';
+}
+
+const { title, lede, badge, align = 'center', as: H = 'h2' } = Astro.props;
+---
+
+<div class:list={['head', align]}>
+  {badge && <Badge>{badge}</Badge>}
+  <H class="title">{title}</H>
+  {lede && <p class="lede">{lede}</p>}
+</div>
+
+<style>
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 660px;
+    margin-bottom: clamp(36px, 5vw, 56px);
+  }
+  .center {
+    align-items: center;
+    text-align: center;
+    margin-inline: auto;
+  }
+  .left {
+    align-items: flex-start;
+  }
+  .title {
+    font-size: clamp(30px, 4.2vw, 46px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+  .lede {
+    color: var(--mz-muted);
+    font-size: clamp(15.5px, 1.4vw, 17px);
+    line-height: 1.6;
+  }
+</style>

@@ -1,0 +1,52 @@
+---
+/** The Mezgeb mark: three ledger lines, the last one cherry. */
+interface Props {
+  amharic?: boolean;
+}
+const { amharic = false } = Astro.props;
+---
+
+<a class="brand" href="/" aria-label="Mezgeb home">
+  <span class="mark" aria-hidden="true">
+    <svg viewBox="0 0 16 16" fill="none" stroke-width="1.8" stroke-linecap="round">
+      <path class="r" d="M3 4h10M3 8h10"></path>
+      <path class="c" d="M3 12h6"></path>
+    </svg>
+  </span>
+  Mezgeb
+  {amharic && <span class="amh" lang="am">መዝገብ</span>}
+</a>
+
+<style>
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+  .mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--mz-fg);
+    display: grid;
+    place-items: center;
+  }
+  .mark svg {
+    width: 16px;
+    height: 16px;
+  }
+  .r {
+    stroke: var(--mz-bg);
+  }
+  .c {
+    stroke: var(--mz-cherry);
+  }
+  .amh {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--mz-faint);
+  }
+</style>

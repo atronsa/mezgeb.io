@@ -1,0 +1,82 @@
+---
+/**
+ * Highlighted code in a window frame. Light and dark themes switch with the
+ * site theme. Has a copy button.
+ */
+import { Code } from 'astro:components';
+import Window from './Window.astro';
+
+interface Props {
+  code: string;
+  lang: 'bash' | 'json' | 'http' | 'rust' | 'sql' | 'ts' | 'yaml' | 'text';
+  title?: string;
+  class?: string;
+}
+
+const { code, lang, title, class: className } = Astro.props;
+---
+
+<div class:list={['code-block', className]} data-code-block data-source={code.trim()}>
+  <Window title={title ?? lang}>
+    <button slot="status" class="copy" type="button" data-copy>Copy</button>
+    <div class="scroll">
+      <Code code={code.trim()} lang={lang} themes={{ light: 'github-light', dark: 'github-dark' }} defaultColor={false} />
+    </div>
+  </Window>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-code-block]').forEach((block) => {
+    const btn = block.querySelector<HTMLButtonElement>('[data-copy]');
+    btn?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(block.dataset.source ?? '');
+        btn.textContent = 'Copied';
+      } catch {
+        btn.textContent = 'Press Ctrl+C';
+        const sel = getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(block.querySelector('pre')!);
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      setTimeout(() => (btn.textContent = 'Copy'), 1600);
+    });
+  });
+</script>
+
+<style>
+  .scroll {
+    overflow-x: auto;
+  }
+  .scroll :global(pre) {
+    margin: 0;
+    padding: 18px 20px;
+    background: transparent !important;
+    font-family: var(--mz-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    tab-size: 2;
+  }
+  .scroll :global(pre span) {
+    color: var(--shiki-light);
+  }
+  :global([data-theme='dark']) .scroll :global(pre span) {
+    color: var(--shiki-dark);
+  }
+  .copy {
+    padding: 2px 10px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mz-muted);
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .copy:hover {
+    color: var(--mz-fg);
+    border-color: color-mix(in srgb, var(--mz-fg) 30%, var(--mz-line));
+  }
+</style>

@@ -1,0 +1,56 @@
+---
+/** A small pill label. With `href` it becomes a link with an arrow. */
+import Icon from './Icon.astro';
+
+interface Props {
+  href?: string;
+  dot?: boolean;
+  class?: string;
+}
+
+const { href, dot = true, class: className } = Astro.props;
+const Tag = href ? 'a' : 'span';
+---
+
+<Tag class:list={['badge', { link: href }, className]} href={href}>
+  {dot && <span class="dot" />}
+  <slot />
+  {href && <Icon name="arrow-right" size={13} strokeWidth={2} class="arrow" />}
+</Tag>
+
+<style>
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border: 1px solid var(--mz-line);
+    border-radius: 999px;
+    background: var(--mz-surface);
+    color: var(--mz-muted);
+    font-size: 12.5px;
+    line-height: 1.4;
+    max-width: 100%;
+  }
+  .dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mz-cherry);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mz-cherry) 18%, transparent);
+  }
+  .link {
+    transition: border-color 0.18s, color 0.18s;
+  }
+  .link:hover {
+    color: var(--mz-fg);
+    border-color: color-mix(in srgb, var(--mz-fg) 30%, var(--mz-line));
+  }
+  .arrow {
+    transition: transform 0.18s var(--mz-ease);
+  }
+  .link:hover .arrow {
+    transform: translateX(2px);
+  }
+</style>
