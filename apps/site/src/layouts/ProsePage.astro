@@ -1,0 +1,77 @@
+---
+/**
+ * Template for text-first pages: legal, About, Brand. A compact header and
+ * a single readable column. Components can sit inside the text.
+ *
+ * Example: src/pages/brand.astro
+ */
+import Base from './Base.astro';
+import Breadcrumbs, { type Crumb } from '../components/ui/Breadcrumbs.astro';
+import Prose from '../components/ui/Prose.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  heading?: string;
+  lede?: string;
+  crumbs?: Crumb[];
+  /** e.g. "Last updated 29 November 2026", for legal pages. */
+  updated?: string;
+}
+
+const { title, description, heading = title, lede, crumbs, updated } = Astro.props;
+---
+
+<Base title={`${title} · Mezgeb`} description={description}>
+  <header class="wrap head">
+    {crumbs && <Breadcrumbs items={crumbs} />}
+    <h1>{heading}</h1>
+    {lede && <p class="lede">{lede}</p>}
+    {updated && <p class="updated">{updated}</p>}
+  </header>
+  <div class="wrap body">
+    <Prose>
+      <slot />
+    </Prose>
+  </div>
+</Base>
+
+<style>
+  .head {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 920px;
+    margin-top: -72px;
+    padding-top: calc(72px + clamp(40px, 6vw, 80px));
+    padding-bottom: clamp(32px, 4vw, 48px);
+  }
+  h1 {
+    font-size: clamp(34px, 4.8vw, 56px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+  .lede {
+    max-width: 60ch;
+    color: var(--mz-muted);
+    font-size: clamp(16px, 1.5vw, 18.5px);
+  }
+  .updated {
+    color: var(--mz-faint);
+    font-size: 13.5px;
+  }
+  .body {
+    max-width: 920px;
+    padding-top: clamp(28px, 4vw, 44px);
+    border-top: 1px solid var(--mz-line);
+  }
+  @media (max-width: 900px) {
+    .head {
+      margin-top: -64px;
+      padding-top: calc(64px + 40px);
+    }
+  }
+</style>

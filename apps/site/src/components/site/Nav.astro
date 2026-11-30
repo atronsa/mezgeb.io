@@ -1,0 +1,298 @@
+---
+/**
+ * Site nav, after ChatDeck's: a full-width bar at the top of the page that
+ * turns into a floating, blurred pill once you scroll. Below 900px the links
+ * move into a menu panel opened by the menu button.
+ */
+import Logo from './Logo.astro';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import { nav, navCta, repo } from '../../data/site';
+---
+
+<header class="nav" id="nav">
+  <div class="shell">
+    <div class="bar">
+      <Logo />
+
+      <nav class="links" aria-label="Main">
+        {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+      </nav>
+
+      <div class="right">
+        <a class="icon-btn gh" href={repo} aria-label="Mezgeb on GitHub">
+          <Icon name="github" size={19} />
+        </a>
+        <button class="icon-btn" data-theme-toggle type="button" aria-label="Switch between light and dark theme">
+          <Icon name="moon" size={19} class="moon" />
+          <Icon name="sun" size={19} class="sun" />
+        </button>
+        <Button href={navCta.href} size="sm" class="cta">{navCta.label}</Button>
+        <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+          <span class="burger" aria-hidden="true"><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="menu" id="menu" hidden>
+      <nav aria-label="Main">
+        {nav.map((item) => <a href={item.href}>{item.label}<Icon name="arrow-right" size={16} /></a>)}
+      </nav>
+      <div class="menu-actions">
+        <Button href={repo} variant="secondary" icon="github" block>GitHub</Button>
+        <Button href={navCta.href} block>{navCta.label}</Button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const nav = document.getElementById('nav')!;
+  const menu = document.getElementById('menu')!;
+  const menuBtn = document.getElementById('menu-btn')!;
+
+  // Theme: same storage key as Starlight, so the docs follow.
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem('starlight-theme', next);
+      } catch {}
+    }),
+  );
+
+  // Floating pill once the page scrolls.
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 24);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // Mobile menu.
+  const setOpen = (open: boolean) => {
+    menu.hidden = !open;
+    nav.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+  menuBtn.addEventListener('click', () => setOpen(menu.hidden !== false));
+  menu.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) {
+      setOpen(false);
+      menuBtn.focus();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !nav.contains(e.target as Node)) setOpen(false);
+  });
+  matchMedia('(min-width: 901px)').addEventListener('change', (e) => {
+    if (e.matches) setOpen(false);
+  });
+</script>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: 72px;
+  }
+  .shell {
+    position: relative;
+    padding-inline: max(16px, 3vw);
+    transition: padding-top 0.4s var(--mz-ease);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1200px;
+    height: 72px;
+    margin-inline: auto;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    transition:
+      max-width 0.4s var(--mz-ease),
+      height 0.4s var(--mz-ease),
+      padding 0.4s var(--mz-ease),
+      background-color 0.3s,
+      border-color 0.3s,
+      box-shadow 0.3s;
+  }
+
+  /* Scrolled, or menu open: the floating pill */
+  .nav.scrolled .shell,
+  .nav.open .shell {
+    padding-top: 12px;
+  }
+  .nav.scrolled .bar,
+  .nav.open .bar {
+    max-width: 1040px;
+    height: 60px;
+    padding-inline: 12px 10px;
+    border-color: var(--mz-line);
+    background: color-mix(in srgb, var(--mz-bg) 72%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    box-shadow: 0 8px 30px -12px rgb(0 0 0 / 0.18);
+  }
+
+  .links {
+    display: flex;
+    gap: clamp(18px, 2.6vw, 36px);
+    font-size: 14.5px;
+    color: var(--mz-muted);
+  }
+  .links a {
+    transition: color 0.15s;
+  }
+  .links a:hover {
+    color: var(--mz-fg);
+  }
+  .right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .right :global(.cta) {
+    margin-left: 8px;
+  }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mz-fg);
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .icon-btn:hover {
+    background: var(--mz-subtle);
+  }
+  .icon-btn :global(.sun) {
+    display: none;
+  }
+  :global([data-theme='dark']) .icon-btn :global(.sun) {
+    display: block;
+  }
+  :global([data-theme='dark']) .icon-btn :global(.moon) {
+    display: none;
+  }
+
+  /* Menu button: two lines that turn into an X */
+  .menu-btn {
+    display: none;
+  }
+  .burger {
+    position: relative;
+    width: 18px;
+    height: 12px;
+  }
+  .burger i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.6px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 0.25s var(--mz-ease),
+      top 0.25s var(--mz-ease);
+  }
+  .burger i:first-child {
+    top: 2px;
+  }
+  .burger i:last-child {
+    top: 8px;
+  }
+  .nav.open .burger i:first-child {
+    top: 5px;
+    transform: rotate(45deg);
+  }
+  .nav.open .burger i:last-child {
+    top: 5px;
+    transform: rotate(-45deg);
+  }
+
+  /* Mobile menu panel, under the pill */
+  .menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: max(16px, 3vw);
+    right: max(16px, 3vw);
+    max-width: 1040px;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    margin-inline: auto;
+    padding: 8px 8px 12px;
+    border: 1px solid var(--mz-line);
+    border-radius: 22px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+    animation: drop 0.25s var(--mz-ease);
+  }
+  .menu nav {
+    display: flex;
+    flex-direction: column;
+  }
+  .menu nav a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 14px;
+    font-size: 17px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--mz-line);
+    color: var(--mz-fg);
+  }
+  .menu nav a :global(svg) {
+    color: var(--mz-faint);
+  }
+  .menu nav a:last-child {
+    border-bottom: 0;
+  }
+  .menu-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px 6px 0;
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.99);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .links,
+    .gh,
+    .right :global(.cta) {
+      display: none;
+    }
+    .menu-btn {
+      display: grid;
+    }
+    .nav,
+    .bar {
+      height: 64px;
+    }
+  }
+  @media (min-width: 901px) {
+    .menu {
+      display: none;
+    }
+  }
+  @media (max-width: 380px) {
+    .menu-actions {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

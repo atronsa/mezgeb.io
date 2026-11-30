@@ -1,0 +1,107 @@
+---
+import Logo from './Logo.astro';
+import { footer, repo } from '../../data/site';
+import source from '../../../generated/source.json';
+
+const ref = source.ref === 'local' ? 'a local checkout' : source.ref;
+---
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div class="about-col">
+        <Logo amharic />
+        <p class="about">{footer.about}</p>
+      </div>
+      {
+        footer.columns.map((col) => (
+          <div>
+            <h4>{col.title}</h4>
+            <ul>
+              {col.links.map((l) => (
+                <li>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+    <div class="legal">
+      <span>Apache-2.0 licensed. Not production ready.</span>
+      <span>
+        Docs built from <a href={`${repo}/tree/${source.linkRef}`}>mezgeb @ {ref}</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  footer {
+    margin-top: clamp(80px, 11vw, 128px);
+    border-top: 1px solid var(--mz-line);
+    padding-block: 56px 40px;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr));
+    gap: 32px;
+  }
+  h4 {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13.5px;
+    color: var(--mz-muted);
+  }
+  ul a {
+    transition: color 0.15s;
+  }
+  ul a:hover {
+    color: var(--mz-fg);
+  }
+  .about {
+    max-width: 34ch;
+    margin-top: 14px;
+    color: var(--mz-muted);
+    font-size: 13.5px;
+  }
+  .legal {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--mz-line);
+    font-size: 12.5px;
+    color: var(--mz-faint);
+  }
+  .legal a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (max-width: 900px) {
+    .cols {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .about-col {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 560px) {
+    .cols {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

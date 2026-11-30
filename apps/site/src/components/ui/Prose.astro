@@ -1,0 +1,116 @@
+---
+/**
+ * Typography for long-form text: articles, legal pages, About.
+ * Wrap rendered Markdown or hand-written HTML in it.
+ */
+---
+
+<div class="prose"><slot /></div>
+
+<style>
+  .prose {
+    max-width: 68ch;
+    font-size: 16.5px;
+    line-height: 1.75;
+    color: color-mix(in srgb, var(--mz-fg) 88%, var(--mz-muted));
+  }
+  .prose > :global(*) {
+    margin-block: 0;
+  }
+  .prose > :global(* + *) {
+    margin-top: 1.15em;
+  }
+  .prose :global(h2) {
+    margin-top: 2.2em;
+    font-size: 1.6em;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    color: var(--mz-fg);
+  }
+  .prose :global(h3) {
+    margin-top: 1.8em;
+    font-size: 1.2em;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--mz-fg);
+  }
+  .prose :global(p),
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin-bottom: 0;
+  }
+  .prose :global(ul),
+  .prose :global(ol) {
+    padding-left: 1.3em;
+  }
+  .prose :global(li + li) {
+    margin-top: 0.4em;
+  }
+  .prose :global(li::marker) {
+    color: var(--mz-faint);
+  }
+  .prose :global(a) {
+    color: var(--mz-fg);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--mz-cherry) 60%, transparent);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 0.15s;
+  }
+  .prose :global(a:hover) {
+    text-decoration-color: var(--mz-cherry);
+  }
+  .prose :global(strong) {
+    color: var(--mz-fg);
+    font-weight: 600;
+  }
+  .prose :global(:not(pre) > code) {
+    padding: 0.1em 0.35em;
+    border: 1px solid var(--mz-line);
+    border-radius: 6px;
+    background: var(--mz-subtle);
+    font-family: var(--mz-mono);
+    font-size: 0.86em;
+  }
+  .prose :global(pre) {
+    overflow-x: auto;
+    padding: 16px 18px;
+    border: 1px solid var(--mz-line);
+    border-radius: 14px;
+    font-family: var(--mz-mono);
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .prose :global(blockquote) {
+    margin-inline: 0;
+    padding-left: 1em;
+    border-left: 2px solid var(--mz-cherry);
+    color: var(--mz-muted);
+  }
+  .prose :global(table) {
+    display: block;
+    overflow-x: auto;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--mz-line);
+    text-align: left;
+  }
+  .prose :global(th) {
+    color: var(--mz-fg);
+    font-weight: 600;
+  }
+  .prose :global(hr) {
+    margin-block: 2.5em;
+    border: 0;
+    border-top: 1px solid var(--mz-line);
+  }
+  .prose :global(img) {
+    border-radius: 14px;
+  }
+</style>

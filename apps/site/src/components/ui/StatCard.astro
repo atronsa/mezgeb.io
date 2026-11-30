@@ -1,0 +1,74 @@
+---
+/** A big number with a label and a link to the evidence behind it. */
+interface Props {
+  value: string | number;
+  label: string;
+  body: string;
+  href: string;
+  cta: string;
+}
+
+const { value, label, body, href, cta } = Astro.props;
+---
+
+<a class="stat" href={href}>
+  <span class="value">{value}</span>
+  <span class="label">{label}</span>
+  <span class="body">{body}</span>
+  <span class="cta">{cta} <span class="arrow" aria-hidden="true">→</span></span>
+</a>
+
+<style>
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 26px;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    transition:
+      border-color 0.2s,
+      transform 0.2s var(--mz-ease),
+      box-shadow 0.2s;
+  }
+  .stat:hover {
+    border-color: color-mix(in srgb, var(--mz-fg) 40%, var(--mz-line));
+    transform: translateY(-3px);
+    box-shadow: var(--mz-shadow);
+  }
+  .value {
+    font-size: clamp(40px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .label {
+    margin-top: 10px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .body {
+    color: var(--mz-muted);
+    font-size: 13.5px;
+  }
+  .cta {
+    margin-top: auto;
+    padding-top: 12px;
+    font-size: 13px;
+    color: var(--mz-muted);
+    transition: color 0.2s;
+  }
+  .arrow {
+    display: inline-block;
+    transition: transform 0.2s var(--mz-ease);
+  }
+  .stat:hover .cta {
+    color: var(--mz-cherry);
+  }
+  .stat:hover .arrow {
+    transform: translateX(3px);
+  }
+</style>

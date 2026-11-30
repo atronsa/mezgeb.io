@@ -1,0 +1,91 @@
+---
+/** Questions and answers. Answers are HTML so they can hold links. */
+interface Props {
+  items: { q: string; a: string }[];
+  openFirst?: boolean;
+}
+
+const { items, openFirst = true } = Astro.props;
+---
+
+<div class="list">
+  {
+    items.map((item, i) => (
+      <details open={openFirst && i === 0}>
+        <summary>
+          <span>{item.q}</span>
+          <span class="pm" aria-hidden="true" />
+        </summary>
+        <div class="answer" set:html={item.a} />
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .list {
+    max-width: 780px;
+    margin-inline: auto;
+    border-top: 1px solid var(--mz-line);
+  }
+  details {
+    border-bottom: 1px solid var(--mz-line);
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 4px;
+    font-weight: 500;
+    font-size: 16px;
+    transition: color 0.15s;
+  }
+  summary:hover {
+    color: var(--mz-fg);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .pm {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--mz-line);
+    border-radius: 50%;
+    color: var(--mz-muted);
+  }
+  .pm::before,
+  .pm::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 13px;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform 0.25s var(--mz-ease);
+  }
+  .pm::after {
+    transform: rotate(90deg);
+  }
+  details[open] .pm::after {
+    transform: rotate(0);
+  }
+  .answer {
+    padding: 0 4px 22px;
+    max-width: 66ch;
+    color: var(--mz-muted);
+  }
+  .answer :global(a) {
+    color: var(--mz-fg);
+    border-bottom: 1px solid var(--mz-line);
+    transition: border-color 0.15s;
+  }
+  .answer :global(a:hover) {
+    border-color: var(--mz-cherry);
+  }
+</style>

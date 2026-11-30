@@ -1,0 +1,63 @@
+/** Shared by every marketing page: nav, footer and the repository link. */
+
+export const repo = 'https://github.com/atronsa/mezgeb';
+
+export const nav = [
+  { label: 'Features', href: '/#features' },
+  { label: 'How it works', href: '/#how' },
+  { label: 'Docs', href: '/docs/' },
+  { label: 'API', href: '/api/' },
+  { label: 'Blog', href: '/blog/' },
+];
+
+/** The dark pill button on the right of the nav. */
+export const navCta = { label: 'Get started', href: '/#start' };
+
+/** The closing band on pages that do not set their own. */
+export const defaultCta = {
+  title: 'Read the rules before you trust the ledger',
+  lede: 'Start with the specification and the invariants. Every claim on this site links to the evidence behind it.',
+  primary: { label: 'Read the specification', href: '/docs/spec/' },
+  secondary: { label: 'Star on GitHub', href: repo },
+};
+
+export const footer = {
+  about: 'An open-source double-entry ledger with offline payments and signed transactions.',
+  columns: [
+    {
+      title: 'Product',
+      links: [
+        { label: 'Offline payments', href: '/product/offline-payments/' },
+        { label: 'Mobile wallets', href: '/use-cases/mobile-wallets/' },
+        { label: 'Blog', href: '/blog/' },
+        { label: 'Brand', href: '/brand/' },
+      ],
+    },
+    {
+      title: 'Docs',
+      links: [
+        { label: 'Overview', href: '/docs/' },
+        { label: 'Specification', href: '/docs/spec/' },
+        { label: 'API reference', href: '/api/' },
+        { label: 'Offline payments', href: '/docs/offline/protocol/' },
+      ],
+    },
+    {
+      title: 'Project',
+      links: [
+        { label: 'GitHub', href: repo },
+        { label: 'Roadmap', href: '/docs/roadmap/' },
+        { label: 'Decisions', href: '/docs/adr/' },
+        { label: 'Evidence', href: '/docs/evidence/' },
+      ],
+    },
+    {
+      title: 'Security',
+      links: [
+        { label: 'Report a vulnerability', href: '/security/' },
+        { label: 'Threat model', href: '/docs/threat-model/' },
+        { label: 'License', href: `${repo}/blob/main/LICENSE` },
+      ],
+    },
+  ],
+};
