@@ -21,6 +21,8 @@ export default defineConfig({
       favicon: '/favicon.svg',
       // Light or dark only: light for new visitors, a saved choice is kept.
       components: {
+        // Search moved into the right-hand group; see the component.
+        Header: './src/components/docs/Header.astro',
         ThemeProvider: './src/components/docs/ThemeProvider.astro',
         ThemeSelect: './src/components/docs/ThemeSelect.astro',
       },
