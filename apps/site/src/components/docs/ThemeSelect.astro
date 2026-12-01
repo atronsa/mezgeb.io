@@ -1,45 +1,33 @@
 ---
 /**
- * Replaces Starlight's ThemeSelect: Light (default) or Dark, no "Auto".
- * Saves to localStorage['starlight-theme'], shared with the marketing nav toggle.
+ * Replaces Starlight's ThemeSelect dropdown with the marketing nav's icon
+ * toggle: one round button showing the theme you'd switch to — a moon in
+ * light mode, a sun in dark mode. Uses the same Icon and the same
+ * localStorage['starlight-theme'] key as src/components/site/Nav.astro, so
+ * the docs and the marketing pages stay in sync.
  */
-import Select from '@astrojs/starlight/components/Select.astro';
+import Icon from '../ui/Icon.astro';
 ---
 
 <starlight-theme-select>
-  <Select
-    icon="sun"
-    label={Astro.locals.t('themeSelect.accessibleLabel')}
-    options={[
-      { label: Astro.locals.t('themeSelect.light'), selected: true, value: 'light' },
-      { label: Astro.locals.t('themeSelect.dark'), selected: false, value: 'dark' },
-    ]}
-    width="6.25em"
-  />
+  <button type="button" class="theme-toggle" aria-label="Switch between light and dark theme">
+    <Icon name="moon" size={18} class="moon" />
+    <Icon name="sun" size={18} class="sun" />
+  </button>
 </starlight-theme-select>
-
-{/* Inlined to avoid a flash. Uses the global from ThemeProvider.astro. */}
-<script is:inline>
-  StarlightThemeProvider.updatePickers();
-</script>
 
 <script>
   type Theme = 'light' | 'dark';
   const storageKey = 'starlight-theme';
+  const root = document.documentElement;
 
-  const loadTheme = (): Theme => {
-    try {
-      return localStorage.getItem(storageKey) === 'dark' ? 'dark' : 'light';
-    } catch {
-      return 'light';
-    }
-  };
+  const current = (): Theme => (root.dataset.theme === 'dark' ? 'dark' : 'light');
 
-  /** Shows the theme; saves it only when the user picks one. */
-  function applyTheme(theme: Theme, save: boolean): void {
-    StarlightThemeProvider.updatePickers(theme);
-    document.documentElement.dataset.theme = theme;
-    if (!save) return;
+  function apply(theme: Theme): void {
+    root.dataset.theme = theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#000000' : '#fbfbfb');
     try {
       localStorage.setItem(storageKey, theme);
     } catch {}
@@ -48,13 +36,38 @@ import Select from '@astrojs/starlight/components/Select.astro';
   class MezgebThemeSelect extends HTMLElement {
     constructor() {
       super();
-      applyTheme(loadTheme(), false);
-      this.querySelector('select')?.addEventListener('change', (e) => {
-        if (e.currentTarget instanceof HTMLSelectElement) {
-          applyTheme(e.currentTarget.value === 'dark' ? 'dark' : 'light', true);
-        }
-      });
+      this.querySelector('button')?.addEventListener('click', () =>
+        apply(current() === 'dark' ? 'light' : 'dark'),
+      );
     }
   }
   customElements.define('starlight-theme-select', MezgebThemeSelect);
 </script>
+
+<style>
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sl-color-white);
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .theme-toggle:hover {
+    background: var(--sl-color-gray-6);
+  }
+  /* Show the theme you'd switch to: moon in light mode, sun in dark mode. */
+  .sun {
+    display: none;
+  }
+  :global([data-theme='dark']) .sun {
+    display: block;
+  }
+  :global([data-theme='dark']) .moon {
+    display: none;
+  }
+</style>
