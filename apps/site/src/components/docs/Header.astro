@@ -1,0 +1,71 @@
+---
+/**
+ * Replaces Starlight's Header to give search a wide box on the left, right
+ * after the site title, with the GitHub link, theme toggle and language
+ * picker kept together on the right. Everything else is Starlight's own
+ * (the mobile sidebar toggle lives in PageFrame).
+ *
+ * Search sits outside the `md:` group so it is still shown on small screens;
+ * PageFrame already reserves space at the right edge for the menu button.
+ */
+import config from 'virtual:starlight/user-config';
+
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+import Button from '../ui/Button.astro';
+import { navCta } from '../../data/site';
+
+const shouldRenderSearch =
+  config.pagefind || config.components.Search !== '@astrojs/starlight/components/Search.astro';
+---
+
+<div class="header sl-flex">
+  <div class="title-wrapper sl-flex"><SiteTitle /></div>
+  {shouldRenderSearch && <div class="search-wrapper sl-flex print:hidden"><Search /></div>}
+  <div class="controls sl-hidden md:sl-flex print:hidden">
+    <div class="sl-flex social-icons"><SocialIcons /></div>
+    <ThemeSelect />
+    <LanguageSelect />
+    <Button href={navCta.href} size="sm" class="signup">Sign up</Button>
+  </div>
+</div>
+
+<style>
+  @layer starlight.core {
+    .header {
+      gap: var(--sl-nav-gap);
+      justify-content: space-between;
+      align-items: center;
+      height: 100%;
+    }
+
+    .title-wrapper {
+      /* Prevent long titles from covering the search and menu buttons. */
+      overflow: clip;
+      padding: 0.25rem;
+      margin: -0.25rem;
+      min-width: 0;
+    }
+
+    /* Search takes the free space between the title and the right controls. */
+    .search-wrapper {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .controls,
+    .social-icons {
+      gap: 1rem;
+      align-items: center;
+    }
+    .social-icons::after {
+      content: '';
+      height: 2rem;
+      border-inline-end: 1px solid var(--sl-color-gray-5);
+    }
+  }
+</style>
