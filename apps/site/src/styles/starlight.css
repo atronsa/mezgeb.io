@@ -1,7 +1,16 @@
 /*
   Starlight theme for the docs, built from the brand tokens in tokens.css.
   Monochrome: black and white for buttons and the current sidebar item,
-  cherry only for links in text.
+  cherry only as an accent on links and rules.
+
+  The goal here is that a docs or API page reads like the marketing pages:
+  same type scale, same link and code treatment, same calm navbar. The
+  layout (sidebar, table of contents) stays Starlight's; only the content
+  column and the top bar are dressed to match. The reference for the content
+  is src/components/ui/Prose.astro.
+
+  Starlight keeps its own styles in @layer starlight.*, so the unlayered
+  rules below win without needing to out-specify them.
 */
 
 /* Dark (Starlight's base) */
@@ -58,27 +67,340 @@
   --sl-color-hairline-shade: #e6e4e0;
 }
 
-/* Header: a hairline instead of a filled bar, like the landing page */
+/* Type scale, matched to the marketing pages (PageHero / Prose). Sizes are
+   the same in both themes. */
+:root {
+  --sl-text-h1: clamp(2rem, 1.1rem + 3vw, 3.25rem);
+  --sl-text-h2: 1.65rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.05rem;
+}
+
+/* ── Navbar ────────────────────────────────────────────────────────
+   Polished to feel like the marketing nav: a translucent, blurred bar
+   over a hairline instead of a solid filled block, with a pill search. */
 header.header {
   border-bottom: 1px solid var(--sl-color-hairline);
+  background: color-mix(in srgb, var(--sl-color-bg-nav) 72%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
 }
 
-/* Headings: tighter, bolder, like the landing page */
-.sl-markdown-content :is(h1, h2, h3, h4),
+/* Search: a rounded, understated field like the marketing inputs. */
+site-search button[data-open-modal] {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sl-color-white) 4%, transparent);
+  max-width: 20rem;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+site-search button[data-open-modal]:hover {
+  border-color: var(--sl-color-gray-4);
+  background: color-mix(in srgb, var(--sl-color-white) 7%, transparent);
+}
+
+/* Social icons: the same quiet hover as the marketing nav. */
+.social-icons a:hover {
+  color: var(--sl-color-white);
+}
+
+/* The "Sign up" CTA is a link styled as a button — no underline. */
+.header a.signup {
+  text-decoration: none;
+}
+
+/* ── Page title ────────────────────────────────────────────────────
+   Big, tight and bold, like the inner-page heroes. The hairline under the
+   title block is already drawn by Starlight (.content-panel + .content-panel). */
+.sl-markdown-content h1:not(:where(.not-content *)),
 h1#_top {
-  letter-spacing: -0.02em;
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
 }
 
-/* Money lines up in tables */
-.sl-markdown-content table {
+/* ── Content typography (mirrors Prose.astro) ─────────────────────── */
+.sl-markdown-content {
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: color-mix(in srgb, var(--sl-color-white) 86%, var(--sl-color-gray-3));
+}
+
+/* Headings: tighter tracking, a touch bolder, with the marketing rhythm. */
+.sl-markdown-content :is(h2, h3, h4, h5, h6):not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  line-height: 1.2;
+}
+.sl-markdown-content h2:not(:where(.not-content *)) {
+  margin-top: 2.2em;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.sl-markdown-content h3:not(:where(.not-content *)) {
+  margin-top: 1.8em;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.sl-markdown-content :is(h4, h5, h6):not(:where(.not-content *)) {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.sl-markdown-content strong:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+
+/* Links: text in the foreground colour, underlined in cherry — the
+   marketing treatment, not Starlight's fully-coloured links. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--sl-color-accent) 60%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.15s;
+}
+.sl-markdown-content a:hover:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  text-decoration-color: var(--sl-color-accent);
+}
+
+/* Inline code: a soft pill, like Prose. */
+.sl-markdown-content :not(pre) > code:not(:where(.not-content *)) {
+  margin-block: 0;
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 6px;
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+  font-size: 0.86em;
+}
+
+/* Code blocks (Expressive Code): round the frame and give it a hairline,
+   echoing the window frames on the landing page. */
+.sl-markdown-content .expressive-code .frame {
+  border-radius: 14px;
+  overflow: hidden;
+}
+.sl-markdown-content .expressive-code .frame pre {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 14px;
+}
+.sl-markdown-content .expressive-code .frame.has-title pre {
+  border-radius: 0 0 14px 14px;
+}
+/* Any bare <pre> that isn't an Expressive Code frame. */
+.sl-markdown-content pre:not(:where(.not-content *, .expressive-code *)) {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 14px;
+  padding: 16px 18px;
+  line-height: 1.65;
+}
+
+/* Blockquotes: a cherry rule, muted text. */
+.sl-markdown-content blockquote:not(:where(.not-content *)) {
+  border-inline-start: 2px solid var(--sl-color-accent);
+  padding-inline-start: 1em;
+  color: var(--sl-color-gray-3);
+}
+
+/* Lists: faint markers, the Prose row rhythm. */
+.sl-markdown-content :is(ul, ol):not(:where(.not-content *)) {
+  padding-inline-start: 1.3em;
+}
+.sl-markdown-content li + li:not(:where(.not-content *)) {
+  margin-top: 0.4em;
+}
+.sl-markdown-content li::marker {
+  color: var(--sl-color-gray-4);
+}
+
+/* Tables: quiet, with amounts that line up. */
+.sl-markdown-content table:not(:where(.not-content *)) {
+  width: 100%;
+  font-size: 14.5px;
   font-variant-numeric: tabular-nums;
 }
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--sl-color-hairline);
+  text-align: start;
+}
+.sl-markdown-content th:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
 
-/* Links: cherry, underline on hover */
-.sl-markdown-content a:not(:where(.not-content *)) {
-  text-underline-offset: 0.2em;
-  text-decoration-thickness: 1px;
+/* Horizontal rules and images, to match. */
+.sl-markdown-content hr:not(:where(.not-content *)) {
+  margin-block: 2.5em;
+  border: 0;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+.sl-markdown-content :is(img, picture) {
+  border-radius: 14px;
+}
+
+/* Asides (Starlight callouts): rounded, in case any page uses them. */
+.sl-markdown-content .starlight-aside {
+  border-radius: 14px;
+}
+
+/* ── Search command palette (Ctrl / ⌘ K) ──────────────────────────
+   A frosted, floating panel with a large input and card-style results —
+   the kind of search a polished product ships. */
+
+/* Dim and blur the page behind the modal. */
+site-search dialog::backdrop {
+  background: color-mix(in srgb, #000 55%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  backdrop-filter: blur(8px) saturate(1.1);
+}
+
+/* The panel: frosted glass, rounded, lifted. */
+site-search dialog {
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--sl-color-bg-nav) 82%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(20px);
+  backdrop-filter: saturate(1.4) blur(20px);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.06) inset,
+    0 30px 80px -24px rgb(0 0 0 / 0.65);
+}
+@media (min-width: 50rem) {
+  site-search dialog {
+    margin-top: 10vh;
+    width: min(92%, 42rem);
+    max-width: 42rem;
+    max-height: min(32rem, calc(100% - 12vh - 2rem));
+  }
+}
+
+/* Entrance: fade and rise, matched to the backdrop. */
+site-search dialog[open] {
+  animation: sl-search-in 0.24s var(--mz-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+site-search dialog[open]::backdrop {
+  animation: sl-search-fade 0.24s var(--mz-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+@keyframes sl-search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.985);
+  }
+}
+@keyframes sl-search-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Quiet, thin scrollbar inside the panel. */
+.dialog-frame {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-color-gray-5) transparent;
+}
+
+/* Recolour Pagefind's UI to the brand tokens. */
+#starlight__search {
+  --pagefind-ui-background: transparent;
+  --pagefind-ui-border: var(--sl-color-hairline);
+  --pagefind-ui-primary: var(--sl-color-white);
+  --pagefind-ui-text: color-mix(in srgb, var(--sl-color-white) 86%, var(--sl-color-gray-3));
+  --pagefind-ui-tag: color-mix(in srgb, var(--sl-color-white) 6%, transparent);
+}
+
+/* The input: tall, rounded, with a cherry focus ring. */
+#starlight__search .pagefind-ui__search-input {
+  height: 3.25rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--sl-color-white) 4%, transparent);
+  font-size: 1.05rem;
+  font-weight: 500;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+#starlight__search .pagefind-ui__search-input::placeholder {
+  color: var(--sl-color-gray-4);
+}
+#starlight__search .pagefind-ui__search-input:focus {
+  outline: none;
+  border-color: var(--sl-color-accent);
+  background: color-mix(in srgb, var(--sl-color-white) 6%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-color-accent) 18%, transparent);
+}
+#starlight__search .pagefind-ui__search-clear {
+  border-radius: 10px;
+}
+
+/* The result count line. */
+#starlight__search .pagefind-ui__message {
+  padding-block: 0.75rem 0.25rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+
+/* Results as rows that light up on hover / keyboard focus. */
+#starlight__search .pagefind-ui__result {
+  margin: 0;
+  padding: 0.25rem 0;
+  border: 0;
+}
+#starlight__search .pagefind-ui__result:not(:last-child) {
+  border-bottom: 1px solid var(--sl-color-hairline);
+}
+#starlight__search .pagefind-ui__result-link {
+  border-radius: 10px;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+#starlight__search :is(.pagefind-ui__result-link:hover, .pagefind-ui__result-link:focus-visible) {
+  color: var(--sl-color-white);
+  background: color-mix(in srgb, var(--sl-color-white) 6%, transparent);
+  outline: none;
+}
+#starlight__search .pagefind-ui__result-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+#starlight__search .pagefind-ui__result-excerpt {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+}
+
+/* Matched terms, highlighted in cherry. */
+#starlight__search mark {
+  background: color-mix(in srgb, var(--sl-color-accent) 24%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding-inline: 1px;
+}
+
+/* A quiet keyboard-hint footer, desktop only. */
+@media (min-width: 50rem) {
+  .dialog-frame::after {
+    content: '↵  select          esc  close';
+    position: sticky;
+    bottom: -1.5rem;
+    margin: 0.25rem -1.5rem -1.5rem;
+    padding: 0.7rem 1.5rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    background: color-mix(in srgb, var(--sl-color-bg-nav) 92%, transparent);
+    color: var(--sl-color-gray-4);
+    font-size: var(--sl-text-xs);
+    letter-spacing: 0.02em;
+    text-align: center;
+    white-space: pre;
+  }
 }
 
 :focus-visible {
