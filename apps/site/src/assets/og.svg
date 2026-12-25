@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Geist Variable, Geist, Inter, Helvetica, Arial, sans-serif">
+  <!-- Source for public/og.png (the social card). Rasterise with sharp:
+       see the note in public/og.png's commit. Keep this and the PNG in step. -->
+  <rect width="1200" height="630" fill="#0a0a0a"/>
+  <!-- hairline frame -->
+  <rect x="0.5" y="0.5" width="1199" height="629" fill="none" stroke="#1c1c1c" stroke-width="1"/>
+
+  <!-- logo mark + wordmark -->
+  <g transform="translate(92,104)">
+    <g transform="scale(3)">
+      <rect width="28" height="28" rx="7" fill="#fbfbfb"/>
+      <g fill="none" stroke-width="3.15" stroke-linecap="round">
+        <path d="M8.75 7h10.5M8.75 14h10.5" stroke="#0a0a0a"/>
+        <path d="M8.75 21h5.25" stroke="#d46a6a"/>
+      </g>
+    </g>
+    <text x="108" y="62" font-size="54" font-weight="600" letter-spacing="-1.2" fill="#fbfbfb">Mezgeb</text>
+  </g>
+
+  <!-- headline -->
+  <text x="92" y="352" font-size="66" font-weight="600" letter-spacing="-1.9" fill="#fbfbfb">The ledger that keeps its books</text>
+  <text x="92" y="436" font-size="66" font-weight="600" letter-spacing="-1.9" fill="#8f8f8f">when the network does not</text>
+
+  <!-- cherry accent, echoing the logo's short rule -->
+  <rect x="94" y="480" width="128" height="8" rx="4" fill="#d46a6a"/>
+
+  <!-- footer row -->
+  <text x="92" y="582" font-size="26" font-weight="500" letter-spacing="-0.3" fill="#d2d2d2">mezgeb.io</text>
+  <text x="1108" y="582" font-size="24" font-weight="400" letter-spacing="-0.2" fill="#7a7a7a" text-anchor="end">Open source &#183; Rust &#183; PostgreSQL</text>
+</svg>
