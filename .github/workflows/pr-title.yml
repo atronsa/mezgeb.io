@@ -4,14 +4,16 @@
 # Pull requests are merged with "Squash and merge", and the title becomes the
 # commit message on main, so the title is what the history will say.
 #
-# The action only reads the title. It does not check out or run the pull
-# request's code, so `pull_request_target` (needed for pull requests from
-# forks) is safe here.
+# Runs on `pull_request` (not `pull_request_target`): the action only reads the
+# title through the API, so it needs neither the pull request's code nor the
+# elevated token, and this repository takes no pull requests from forks. The
+# `pull_request_target` form was failing to start (startup_failure), which left
+# the required `conventional-title` check unreported and blocked every merge.
 
 name: pr-title
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
