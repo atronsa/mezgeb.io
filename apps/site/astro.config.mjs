@@ -19,6 +19,22 @@ export default defineConfig({
       title: 'Mezgeb',
       description: 'An open-source double-entry ledger with offline sync and signed transactions.',
       favicon: '/favicon.svg',
+      // Social card for docs/API pages. Starlight already emits the other OG
+      // tags and twitter:card=summary_large_image, but has no default image;
+      // these add it. Shares the card the marketing pages use (Base.astro).
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://mezgeb.io/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        {
+          tag: 'meta',
+          attrs: {
+            property: 'og:image:alt',
+            content: 'Mezgeb — the ledger that keeps its books when the network does not',
+          },
+        },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://mezgeb.io/og.png' } },
+      ],
       // Light or dark only: light for new visitors, a saved choice is kept.
       components: {
         // Search moved into the right-hand group; see the component.
