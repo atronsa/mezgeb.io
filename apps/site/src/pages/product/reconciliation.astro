@@ -1,0 +1,182 @@
+---
+/**
+ * Product page: reconciliation and settlement. Internal, external and offline
+ * reconciliation; unmatched funds go to a per-item suspense sub-account (9010),
+ * never a catch-all. Claims cite ADR-0020, ADR-0027 and the 2.15 evidence.
+ */
+import MarketingPage from '../../layouts/MarketingPage.astro';
+import Section from '../../components/ui/Section.astro';
+import SectionHead from '../../components/ui/SectionHead.astro';
+import Split from '../../components/ui/Split.astro';
+import FeatureGrid from '../../components/ui/FeatureGrid.astro';
+import EntryTable from '../../components/ui/EntryTable.astro';
+import type { Feature } from '../../components/ui/types';
+
+const sources = [
+  { tag: 'Internal', body: 'The ledger against itself and the client’s caches: a stale balance is caught, never trusted over the ledger.' },
+  { tag: 'External', body: 'The bank statement against the ledger, matched line by line through a per-bank mapping.' },
+  { tag: 'Offline', body: 'Each device’s escrow and receipts against the ledger, so a lost or doubled offline payment surfaces.' },
+];
+
+const life = [
+  { tag: 'Arrives', body: 'A bank line can’t be matched to a customer or merchant.' },
+  { tag: '9010:sus', body: 'It gets its own suspense sub-account — visible, not hidden.' },
+  { tag: 'Cleared', body: 'It is routed to its owner or returned. The sub-account goes back to zero.' },
+];
+
+const guarantees: Feature[] = [
+  { icon: 'match', title: 'Matched against the bank', body: 'A daily process matches the bank statement to the ledger, line by line, through a mapping per bank.', meta: 'ADR-0020' },
+  { icon: 'balance', title: 'Nothing lands in a catch-all', body: 'An unidentified payment gets its own suspense sub-account (9010), to be cleared to its owner or returned — never swept into one bucket.', meta: '9010 · ADR-0020' },
+  { icon: 'offline', title: 'Offline devices reconcile too', body: 'Each device’s reserved escrow and its receipts are reconciled against the ledger, so a lost or duplicated offline payment is caught.', meta: 'INV-19 · INV-20' },
+  { icon: 'check', title: 'Proven at a million items', body: 'In testing, every planted break is detected and classified with zero false matches — including a run at a million items.', meta: '2.15', href: '/docs/evidence/2.15-reconciliation/' },
+  { icon: 'calendar', title: 'Tied to the period', body: 'Reconciliation runs against the open period. Close a period and its balances are fixed; late items land in the open one.', meta: 'INV-10' },
+  { icon: 'lock', title: 'Settlement, reconciled', body: 'Merchant payouts are built per cycle and cleared against the bank’s payout file — one payout per merchant per cycle.', meta: 'ADR-0027' },
+];
+---
+
+<MarketingPage
+  title="Reconciliation · Mezgeb"
+  description="Internal, external and offline reconciliation: the ledger matched daily against the bank, client caches and offline devices. Anything unexplained gets its own suspense item, never a catch-all."
+  hero={{
+    crumbs: [{ label: 'Product', href: '/#features' }, { label: 'Reconciliation' }],
+    badge: 'Product',
+    title: 'Every birr accounted for, or flagged',
+    lede: 'The ledger is matched daily against the bank, the client’s caches and offline devices. Anything that does not match gets its own suspense item — never a catch-all — until it is explained.',
+    primary: { label: 'How reconciliation works', href: '/docs/reconciliation/' },
+    secondary: { label: 'Statement format', href: '/docs/reconciliation/statement-format/' },
+  }}
+  related={{
+    items: [
+      { label: 'Docs', title: 'Reconciliation', description: 'Internal, external and offline, with every break kind.', href: '/docs/reconciliation/' },
+      { label: 'Docs', title: 'Statement format', description: 'The generic CSV and a mapping per bank.', href: '/docs/reconciliation/statement-format/' },
+      { label: 'Runbook', title: 'Reconciliation', description: 'The daily import and how to resolve each break.', href: '/docs/runbooks/reconciliation/' },
+      { label: 'Runbook', title: 'Settlement', description: 'Building merchant payouts and clearing them.', href: '/docs/runbooks/settlement/' },
+      { label: 'Accounting', title: 'Clearing and suspense', description: 'Where unmatched money waits, and how it leaves.', href: '/docs/accounting/clearing-and-suspense/' },
+    ],
+  }}
+>
+  <EntryTable
+    slot="visual"
+    title="An unidentified deposit, parked"
+    ref="E19"
+    href="/docs/accounting/clearing-and-suspense/"
+    lines={[
+      { account: '1010', name: 'Bank: customer funds', type: 'Asset', dr: 50000 },
+      { account: '9010:sus-0007', name: 'Suspense: unidentified', type: 'Liability', cr: 50000 },
+    ]}
+  />
+
+  <Section>
+    <Split>
+      <h2>Three reconciliations, one source of truth</h2>
+      <p>
+        Money can drift at three seams: inside the system, at the bank, and on an offline device. Mezgeb reconciles all
+        three against the one ledger, and the ledger always wins — a cache or a device is corrected to it, never the
+        other way around.
+      </p>
+      <ul>
+        <li>A client’s cached balance is checked against the ledger, not trusted over it.</li>
+        <li>Bank lines are matched through a mapping you write once per bank.</li>
+        <li>Offline escrow and receipts are reconciled on sync.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">Three seams <span>one ledger</span></div>
+        <ul>
+          {
+            sources.map((s) => (
+              <li>
+                <code>{s.tag}</code>
+                <span class="b">{s.body}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+
+  <Section>
+    <SectionHead title="What that buys you" lede="Each guarantee is kept by a numbered rule or a recorded result. Follow any of them into the docs." />
+    <FeatureGrid items={guarantees} />
+  </Section>
+
+  <Section>
+    <Split>
+      <h2>Suspense is a queue, not a graveyard</h2>
+      <p>
+        When a payment cannot be matched, it is not dropped and it is not hidden in a lump. It gets its own suspense
+        sub-account under 9010, so every unexplained birr is visible and owned until someone clears it to its real owner
+        or returns it.
+      </p>
+      <ul>
+        <li>One sub-account per unmatched item — countable, not a single pile.</li>
+        <li>Each one must return to zero; nothing is written off silently.</li>
+        <li>The daily runbook works the queue down.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">Life of a suspense item</div>
+        <ul>
+          {
+            life.map((l) => (
+              <li>
+                <code>{l.tag}</code>
+                <span class="b">{l.body}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+</MarketingPage>
+
+<style>
+  .stack {
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  .stack-h {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-weight: 600;
+  }
+  .stack-h span {
+    color: var(--mz-faint);
+    font-weight: 400;
+    font-size: 12.5px;
+  }
+  .stack ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stack li {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+    align-items: baseline;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-size: 14px;
+  }
+  .stack li:last-child {
+    border-bottom: 0;
+  }
+  .stack li::before {
+    display: none;
+  }
+  .stack code {
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    color: var(--mz-muted);
+    white-space: nowrap;
+  }
+  .stack .b {
+    color: var(--mz-muted);
+  }
+</style>

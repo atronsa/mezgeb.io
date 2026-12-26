@@ -1,0 +1,180 @@
+---
+/**
+ * Product page: the double-entry core. Built on the MarketingPage template.
+ * Every guarantee cites the invariant or ADR that enforces it, matching the
+ * home page's feature copy (src/data/home.ts) and the docs.
+ */
+import MarketingPage from '../../layouts/MarketingPage.astro';
+import Section from '../../components/ui/Section.astro';
+import SectionHead from '../../components/ui/SectionHead.astro';
+import Split from '../../components/ui/Split.astro';
+import FeatureGrid from '../../components/ui/FeatureGrid.astro';
+import EntryTable from '../../components/ui/EntryTable.astro';
+import type { Feature } from '../../components/ui/types';
+
+const layers = [
+  { tag: 'Types', body: 'Rust makes an unbalanced entry unrepresentable before it ever reaches the database.' },
+  { tag: 'Engine', body: 'The posting engine re-checks balance, open accounts and funds inside one transaction.' },
+  { tag: 'Database', body: 'A constraint rejects any entry whose debits and credits differ, on every commit.' },
+];
+
+const money = [
+  { tag: '100.00 ETB', body: 'What a caller sends: a decimal string with an explicit currency.' },
+  { tag: '10000', body: 'What is stored: 64-bit integer minor units (santim). No float, ever.' },
+  { tag: 'ETB only', body: 'Each amount names its currency; a mixed-currency entry is rejected.' },
+];
+
+const guarantees: Feature[] = [
+  { icon: 'balance', title: 'Every entry balances', body: 'Debits equal credits on every entry — enforced in the types, the engine and the database.', meta: 'INV-1 · INV-2' },
+  { icon: 'lock', title: 'History is never rewritten', body: 'Posted entries are append-only and hash-chained with signed checkpoints. Mistakes are fixed with reversals, not edits.', meta: 'INV-9 · INV-11' },
+  { icon: 'retry', title: 'Exactly-once effect', body: 'Idempotent posting means a retry never double-charges; ordered row locks mean a balance is never spent twice.', meta: 'INV-13 · INV-8' },
+  { icon: 'check', title: 'Balances derived, then verified', body: 'Balances come from the entries, not a column you hope is right — and a verifier re-derives them to prove it.', meta: 'ADR-0012' },
+  { icon: 'calendar', title: 'Periods close for good', body: 'Close a period and its balances are fixed. Nothing posts into a closed period; late events land in the open one.', meta: 'INV-10 · ADR-0016' },
+  { icon: 'match', title: 'Nothing unexplained', body: 'Reconciliation matches the ledger to the bank. Anything unexplained gets its own suspense item, never a catch-all.', meta: 'ADR-0020' },
+];
+---
+
+<MarketingPage
+  title="Double-entry ledger · Mezgeb"
+  description="A double-entry ledger that cannot drift: balance enforced in Rust types, the posting engine and the database. Balances are derived from balanced entries and verified, never a column you hope is right."
+  hero={{
+    crumbs: [{ label: 'Product', href: '/#features' }, { label: 'Double-entry ledger' }],
+    badge: 'Product',
+    title: 'A ledger that cannot drift',
+    lede: 'Double-entry, enforced three times — in Rust types, in the posting engine, and in the database. Balances are derived from balanced entries, not stored and hoped for.',
+    primary: { label: 'Read the specification', href: '/docs/spec/' },
+    secondary: { label: 'See the invariants', href: '/docs/invariants/' },
+  }}
+  related={{
+    items: [
+      { label: 'Docs', title: 'Specification', description: 'The whole engine in one document, each rule numbered.', href: '/docs/spec/' },
+      { label: 'Docs', title: 'Invariants', description: 'Every rule the ledger must keep, and where each is enforced.', href: '/docs/invariants/' },
+      { label: 'Docs', title: 'Architecture', description: 'The three-layer design and the ten decisions behind it.', href: '/docs/architecture/' },
+      { label: 'Docs', title: 'Database schema', description: 'The tables, constraints and roles that hold the line.', href: '/docs/db-schema/' },
+      { label: 'Use case', title: 'Mobile wallets', description: 'The same guarantees, applied to a wallet platform’s day.', href: '/use-cases/mobile-wallets/' },
+    ],
+  }}
+>
+  <EntryTable
+    slot="visual"
+    title="A balanced transfer"
+    ref="E06"
+    href="/docs/accounting/entries/payments/"
+    lines={[
+      { account: '2010:cust-abebe', name: 'Customer wallet', type: 'Liability', dr: 10000 },
+      { account: '2010:cust-hana', name: 'Customer wallet', type: 'Liability', cr: 10000 },
+    ]}
+  />
+
+  <Section>
+    <Split>
+      <h2>Balanced three times over</h2>
+      <p>
+        Double entry is not a convention here — it is an enforced invariant. Every entry must balance, and three
+        independent layers refuse it if it does not. One of them could have a bug; all three agreeing is the guarantee.
+      </p>
+      <ul>
+        <li>An unbalanced entry cannot be constructed in the first place.</li>
+        <li>The same check runs again when money actually moves.</li>
+        <li>The database has the final say, and it never looks away.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">Enforced in <span>three places</span></div>
+        <ul>
+          {
+            layers.map((l) => (
+              <li>
+                <code>{l.tag}</code>
+                <span class="b">{l.body}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+
+  <Section>
+    <SectionHead title="What that buys you" lede="Each guarantee is kept by a rule with a number. Follow any of them into the docs to see how it is enforced and tested." />
+    <FeatureGrid items={guarantees} />
+  </Section>
+
+  <Section>
+    <Split>
+      <h2>No floating point, no silent rounding</h2>
+      <p>
+        Money is integer minor units from end to end — santim, cents — never a float. Over the wire it travels as a
+        decimal string with an explicit currency, described by an OpenAPI 3.1 contract, so nothing rounds behind your back.
+      </p>
+      <ul>
+        <li>Stored as 64-bit integer minor units.</li>
+        <li>Carried as decimal strings, each with its currency.</li>
+        <li>Mixed-currency entries are rejected, not quietly converted.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">One amount, three forms</div>
+        <ul>
+          {
+            money.map((m) => (
+              <li>
+                <code>{m.tag}</code>
+                <span class="b">{m.body}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+</MarketingPage>
+
+<style>
+  .stack {
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  .stack-h {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-weight: 600;
+  }
+  .stack-h span {
+    color: var(--mz-faint);
+    font-weight: 400;
+    font-size: 12.5px;
+  }
+  .stack ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stack li {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+    align-items: baseline;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-size: 14px;
+  }
+  .stack li:last-child {
+    border-bottom: 0;
+  }
+  .stack li::before {
+    display: none;
+  }
+  .stack code {
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    color: var(--mz-muted);
+    white-space: nowrap;
+  }
+  .stack .b {
+    color: var(--mz-muted);
+  }
+</style>

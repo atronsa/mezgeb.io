@@ -1,0 +1,171 @@
+---
+/**
+ * Product page: tamper-evidence. Hash-chained journal, signed checkpoints,
+ * append-only history and signed offline receipts. Each claim cites the
+ * invariant/ADR that enforces it (see src/data/home.ts and the docs).
+ */
+import MarketingPage from '../../layouts/MarketingPage.astro';
+import Section from '../../components/ui/Section.astro';
+import SectionHead from '../../components/ui/SectionHead.astro';
+import Split from '../../components/ui/Split.astro';
+import FeatureGrid from '../../components/ui/FeatureGrid.astro';
+import EntryTable from '../../components/ui/EntryTable.astro';
+import type { Feature } from '../../components/ui/types';
+
+const chain = [
+  { tag: 'entry #7', body: 'sha256 1b9d…04af — links to #6’s hash' },
+  { tag: 'entry #8', body: 'sha256 9f2c…a71e — links to #7’s hash' },
+  { tag: 'checkpoint', body: 'signed over #8: break any earlier entry and this no longer verifies' },
+];
+
+const guarantees: Feature[] = [
+  { icon: 'lock', title: 'Hash-chained journal', body: 'Each posted entry carries the hash of the one before it, so a silent edit anywhere breaks every hash after it.', meta: 'INV-9' },
+  { icon: 'check', title: 'Signed checkpoints', body: 'The chain head is periodically signed. Verifying a checkpoint proves the whole range up to it is untouched.', meta: 'INV-11 · ADR-0018' },
+  { icon: 'plus', title: 'Corrections, never edits', body: 'A mistake is fixed with a new reversing entry. The original stays exactly as it was posted.', meta: 'ADR-0011 · ADR-0013' },
+  { icon: 'offline', title: 'Signed offline receipts', body: 'Each offline payment is an Ed25519-signed, hash-chained receipt, so a replayed or forged one is rejected on sync.', meta: 'INV-19 · INV-20' },
+  { icon: 'match', title: 'Verify on demand', body: '`verify --full` re-derives every balance from the entries; `verify --chain` re-walks the hashes and checkpoints.', meta: 'INV-2 · INV-5' },
+  { icon: 'calendar', title: 'Maker-checker, logged', body: 'No manual money movement happens without a second approver and an append-only audit event.', meta: 'INV-25' },
+];
+---
+
+<MarketingPage
+  title="Tamper-evidence · Mezgeb"
+  description="A hash-chained journal with signed checkpoints: posted entries are never edited, corrections are reversals, and the whole chain can be re-verified at any time. Offline payments are signed receipts."
+  hero={{
+    crumbs: [{ label: 'Product', href: '/#features' }, { label: 'Tamper-evidence' }],
+    badge: 'Product',
+    title: 'History you can prove was not touched',
+    lede: 'Every posted entry is appended to a hash chain and sealed with signed checkpoints. Nothing is ever edited; corrections are new reversing entries. Re-verify the whole chain whenever you want.',
+    primary: { label: 'Read ADR-0018', href: '/docs/adr/0018-tamper-evidence/' },
+    secondary: { label: 'Tamper-evidence runbook', href: '/docs/runbooks/tamper-evidence/' },
+  }}
+  related={{
+    items: [
+      { label: 'Docs', title: 'Threat model', description: 'What we defend against, and how tamper-evidence helps.', href: '/docs/threat-model/' },
+      { label: 'Runbook', title: 'Tamper-evidence', description: 'Publishing checkpoints and verifying the chains.', href: '/docs/runbooks/tamper-evidence/' },
+      { label: 'Decision', title: 'ADR-0018', description: 'Why a hash chain with signed checkpoints.', href: '/docs/adr/0018-tamper-evidence/' },
+      { label: 'Entries', title: 'Refunds and corrections', description: 'Reversals that fix mistakes without rewriting history.', href: '/docs/accounting/entries/refunds-and-corrections/' },
+      { label: 'Product', title: 'Offline payments', description: 'Signed receipts that settle exactly once.', href: '/product/offline-payments/' },
+    ],
+  }}
+>
+  <EntryTable
+    slot="visual"
+    title="A correction is a new entry"
+    ref="E13"
+    href="/docs/accounting/entries/refunds-and-corrections/"
+    lines={[
+      { account: '2010:cust-abebe', name: 'Customer wallet', type: 'Liability', cr: 10000 },
+      { account: '2030:merch-coffee', name: 'Merchant balance', type: 'Liability', dr: 10000 },
+    ]}
+  />
+
+  <Section>
+    <Split>
+      <h2>A chain, not a log you can quietly edit</h2>
+      <p>
+        Posted entries are append-only. Each one carries the hash of the entry before it, so changing any entry — even a
+        single santim — changes its hash and breaks every hash that follows. Signed checkpoints seal the chain so the break
+        is provable, not just suspected.
+      </p>
+      <ul>
+        <li>Edit an old entry and the chain stops verifying from that point on.</li>
+        <li>A signed checkpoint proves everything up to it is intact.</li>
+        <li>The audit log of privileged actions is chained the same way.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">The chain <span>append-only</span></div>
+        <ul>
+          {
+            chain.map((c) => (
+              <li>
+                <code>{c.tag}</code>
+                <span class="b">{c.body}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+
+  <Section>
+    <SectionHead title="What that buys you" lede="Each guarantee is kept by a numbered rule. Follow any of them into the docs to see how it is enforced and tested." />
+    <FeatureGrid items={guarantees} />
+  </Section>
+
+  <Section>
+    <Split>
+      <h2>Proof you can run yourself</h2>
+      <p>
+        Tamper-evidence is worth nothing if only we can check it. The verifier is a first-class tool: it re-derives every
+        balance from the entries and re-walks the hash chain against the signed checkpoints, so an auditor can confirm the
+        books independently of the service that wrote them.
+      </p>
+      <ul>
+        <li><code>verify --full</code> — re-derive every balance from the journal.</li>
+        <li><code>verify --chain</code> — re-walk the hashes and checkpoints.</li>
+        <li>A dedicated read-only role runs it without any write access.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">Verify <span>independently</span></div>
+        <ul>
+          <li><code>--full</code><span class="b">balances re-derived from entries: match</span></li>
+          <li><code>--chain</code><span class="b">hashes and checkpoints: intact</span></li>
+          <li><code>role</code><span class="b">mezgeb_readonly — no write access</span></li>
+        </ul>
+      </div>
+    </Split>
+  </Section>
+</MarketingPage>
+
+<style>
+  .stack {
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  .stack-h {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-weight: 600;
+  }
+  .stack-h span {
+    color: var(--mz-faint);
+    font-weight: 400;
+    font-size: 12.5px;
+  }
+  .stack ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stack li {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 14px;
+    align-items: baseline;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-size: 14px;
+  }
+  .stack li:last-child {
+    border-bottom: 0;
+  }
+  .stack li::before {
+    display: none;
+  }
+  .stack code {
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    color: var(--mz-muted);
+    white-space: nowrap;
+  }
+  .stack .b {
+    color: var(--mz-muted);
+  }
+</style>

@@ -49,10 +49,19 @@ export const footer = {
     {
       title: 'Product',
       links: [
+        { label: 'Double-entry ledger', href: '/product/double-entry-ledger/' },
         { label: 'Offline payments', href: '/product/offline-payments/' },
+        { label: 'Tamper-evidence', href: '/product/tamper-evidence/' },
+        { label: 'Reconciliation', href: '/product/reconciliation/' },
+      ],
+    },
+    {
+      title: 'Use cases',
+      links: [
         { label: 'Mobile wallets', href: '/use-cases/mobile-wallets/' },
-        { label: 'Blog', href: '/blog/' },
-        { label: 'Brand', href: '/brand/' },
+        { label: 'Merchant payments', href: '/use-cases/merchant-payments/' },
+        { label: 'Why Mezgeb', href: '/why/' },
+        { label: 'Open source', href: '/open-source/' },
       ],
     },
     {
@@ -71,11 +80,7 @@ export const footer = {
         { label: 'Roadmap', href: '/docs/roadmap/' },
         { label: 'Decisions', href: '/docs/adr/' },
         { label: 'Evidence', href: '/docs/evidence/' },
-      ],
-    },
-    {
-      title: 'Security',
-      links: [
+        { label: 'Brand', href: '/brand/' },
         { label: 'Report a vulnerability', href: '/security/' },
         { label: 'Threat model', href: '/docs/threat-model/' },
         { label: 'License', href: `${repo}/blob/main/LICENSE` },
