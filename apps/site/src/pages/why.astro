@@ -1,0 +1,160 @@
+---
+/**
+ * Top-level positioning page: why Mezgeb exists and what it refuses to
+ * compromise on. The principles mirror the roadmap's "Never compromise" list
+ * and the home page's problem framing; the stack mirrors home.ts builtOn.
+ */
+import MarketingPage from '../layouts/MarketingPage.astro';
+import Section from '../components/ui/Section.astro';
+import SectionHead from '../components/ui/SectionHead.astro';
+import Split from '../components/ui/Split.astro';
+import FeatureGrid from '../components/ui/FeatureGrid.astro';
+import type { Feature } from '../components/ui/types';
+
+const stack = [
+  { tag: 'Rust', body: 'A type system that makes an unbalanced entry impossible to construct.' },
+  { tag: 'PostgreSQL', body: 'Transactions, constraints and row locks do the hard correctness work.' },
+  { tag: 'Ed25519 · SHA-256', body: 'Signed checkpoints and a hash-chained journal.' },
+];
+
+const principles: Feature[] = [
+  { icon: 'balance', title: 'Every entry balances', body: 'Enforced in the Rust types, the posting engine and the database — three independent chances to catch a mistake.', meta: 'INV-1 · INV-2' },
+  { icon: 'lock', title: 'History is never modified', body: 'Posted entries are append-only and hash-chained. A mistake is corrected with a new entry, never an edit.', meta: 'INV-9 · INV-11' },
+  { icon: 'retry', title: 'Idempotency, in the same transaction', body: 'The idempotency key commits with the money movement, so a retry can never charge twice.', meta: 'INV-13' },
+  { icon: 'balance', title: 'No float, no silent rounding', body: 'Money is integer minor units end to end, carried as decimal strings with an explicit currency.', meta: 'ADR-0005' },
+  { icon: 'offline', title: 'Offline is backed by escrow', body: 'Offline spending is always covered by funds reserved while online, and settles exactly once.', meta: 'INV-19 · INV-20' },
+  { icon: 'check', title: 'No production claim without evidence', body: 'Each roadmap step closes only when its exit gate is demonstrated and the evidence is committed.', meta: 'docs/evidence', href: '/docs/evidence/' },
+];
+---
+
+<MarketingPage
+  title="Why Mezgeb · Mezgeb"
+  description="Most money bugs are bookkeeping bugs. Mezgeb is the opinionated answer: double-entry you cannot drift, offline that settles exactly once, and a claim-by-claim trail of evidence."
+  hero={{
+    crumbs: [{ label: 'Why Mezgeb' }],
+    badge: 'Why Mezgeb',
+    title: 'Most money bugs are bookkeeping bugs',
+    lede: 'A balance column looks simple until a request times out, a worker crashes or a phone goes offline — then it quietly drifts from the truth. Mezgeb is the opinionated fix.',
+    primary: { label: 'Read the specification', href: '/docs/spec/' },
+    secondary: { label: 'See the invariants', href: '/docs/invariants/' },
+  }}
+  related={{
+    items: [
+      { label: 'Docs', title: 'Specification', description: 'The whole engine in one document, each rule numbered.', href: '/docs/spec/' },
+      { label: 'Docs', title: 'Invariants', description: 'Every rule the ledger keeps, and where it is enforced.', href: '/docs/invariants/' },
+      { label: 'Docs', title: 'Architecture', description: 'The three-layer design and the decisions behind it.', href: '/docs/architecture/' },
+      { label: 'Docs', title: 'Roadmap', description: 'Every step, its exit gate, and the evidence behind it.', href: '/docs/roadmap/' },
+      { label: 'Product', title: 'Double-entry ledger', description: 'The core guarantees, in one place.', href: '/product/double-entry-ledger/' },
+    ],
+  }}
+>
+  <Section>
+    <Split>
+      <h2>A balance column is a guess. An entry is a record.</h2>
+      <p>
+        When a payment times out and the client retries, a single balance column has no memory of what happened — so it
+        quietly charges twice. A ledger writes a balanced entry for every movement, derives the balance from those
+        entries, and lets the database refuse anything that does not add up. The same retry is recorded once, and the
+        entry explains every cent.
+      </p>
+      <ul>
+        <li>Balances are derived from balanced entries, not stored and hoped for.</li>
+        <li>A retry with the same key returns the first result, not a second charge.</li>
+        <li>The same balance cannot be spent twice, because the row is locked while it moves.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">Plain, proven parts</div>
+        <ul>
+          {
+            stack.map((s) => (
+              <li>
+                <code>{s.tag}</code>
+                <span class="b">{s.body}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+
+  <Section>
+    <SectionHead title="What we will not compromise on" lede="These are not features to toggle. They are the rules the whole project is built to keep, each one numbered and tested." />
+    <FeatureGrid items={principles} />
+  </Section>
+
+  <Section>
+    <Split>
+      <h2>Boring technology, on purpose</h2>
+      <p>
+        There is no novel datastore and no consensus protocol to trust. Mezgeb leans on a strict type system and a
+        decades-proven database, and spends its novelty budget where it belongs: the accounting model and the offline
+        protocol. Everything else is deliberately ordinary, so it is easy to run and hard to surprise.
+      </p>
+      <ul>
+        <li>Rust and PostgreSQL do the correctness heavy lifting.</li>
+        <li>A small, strict HTTP API described by an OpenAPI 3.1 contract.</li>
+        <li>Standard cryptography — Ed25519 signatures, SHA-256 chains.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">Every claim <span>has a link</span></div>
+        <ul>
+          <li><code>spec</code><span class="b">the engine, each rule numbered</span></li>
+          <li><code>invariants</code><span class="b">what must always hold, and where</span></li>
+          <li><code>evidence</code><span class="b">proof each exit gate was met</span></li>
+        </ul>
+      </div>
+    </Split>
+  </Section>
+</MarketingPage>
+
+<style>
+  .stack {
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  .stack-h {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-weight: 600;
+  }
+  .stack-h span {
+    color: var(--mz-faint);
+    font-weight: 400;
+    font-size: 12.5px;
+  }
+  .stack ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stack li {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 14px;
+    align-items: baseline;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-size: 14px;
+  }
+  .stack li:last-child {
+    border-bottom: 0;
+  }
+  .stack li::before {
+    display: none;
+  }
+  .stack code {
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    color: var(--mz-muted);
+    white-space: nowrap;
+  }
+  .stack .b {
+    color: var(--mz-muted);
+  }
+</style>

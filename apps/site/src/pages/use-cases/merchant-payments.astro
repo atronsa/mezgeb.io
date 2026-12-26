@@ -1,0 +1,190 @@
+---
+/**
+ * Use-case page: merchant payments and settlement (the acquiring side).
+ * Every account and entry shown is real: E07 (payment + fee), E15 (settlement),
+ * 2060 disputed funds, 4010 fee revenue. Decisions: ADR-0015, ADR-0020, ADR-0027.
+ */
+import MarketingPage from '../../layouts/MarketingPage.astro';
+import Section from '../../components/ui/Section.astro';
+import SectionHead from '../../components/ui/SectionHead.astro';
+import Split from '../../components/ui/Split.astro';
+import FeatureGrid from '../../components/ui/FeatureGrid.astro';
+import EntryTable from '../../components/ui/EntryTable.astro';
+import type { Feature } from '../../components/ui/types';
+
+const transit = [
+  { tag: '2030', body: 'Merchant balances — what each merchant has earned and not yet been paid.' },
+  { tag: '2040', body: 'Pending settlements — a cycle’s payout, in transit to the bank.' },
+  { tag: '2060', body: 'Disputed merchant funds — held apart until the dispute is resolved.' },
+];
+
+const guarantees: Feature[] = [
+  { icon: 'balance', title: 'Fee inside the payment', body: 'The payment and its fee post together as one entry, so a fee is never charged on a payment that did not go through.', meta: 'E07' },
+  { icon: 'calendar', title: 'Settlement on a cycle', body: 'Merchant balances move to a pending settlement, then out to the bank — one payout per merchant per cycle, no duplicates.', meta: 'ADR-0027' },
+  { icon: 'lock', title: 'Disputes held apart', body: 'Disputed funds move to a separate account (2060) until the dispute resolves, so they cannot be paid out by mistake.', meta: '2060 · ADR-0015' },
+  { icon: 'plus', title: 'Refunds can’t exceed the original', body: 'A refund never returns more than was paid. It is a reversing entry, not an edit to the first one.', meta: 'INV-15' },
+  { icon: 'match', title: 'Payouts reconciled', body: 'Each cycle’s payouts are cleared against the bank’s payout file, so a failed or partial payout is caught.', meta: 'ADR-0020' },
+  { icon: 'retry', title: 'Safe to retry', body: 'Idempotent posting means a double-submitted payment or payout is recorded exactly once.', meta: 'INV-13' },
+];
+---
+
+<MarketingPage
+  title="Merchant payments & settlement · Mezgeb"
+  description="The acquiring side: merchant payments post with their fee as one entry, settle on a cycle you control with one payout per merchant, and hold disputed funds apart until resolved."
+  hero={{
+    crumbs: [{ label: 'Use cases', href: '/#features' }, { label: 'Merchant payments' }],
+    badge: 'Use case',
+    title: 'Take payments, settle merchants, survive disputes',
+    lede: 'A merchant payment posts with its fee as one entry, settles on a cycle you control, and parks disputed funds apart until they are resolved. Every step is one balanced entry.',
+    primary: { label: 'Settlement runbook', href: '/docs/runbooks/settlement/' },
+    secondary: { label: 'Payment entries', href: '/docs/accounting/entries/payments/' },
+  }}
+  related={{
+    items: [
+      { label: 'Entries', title: 'Payments', description: 'Merchant payments with fees, posted as one entry.', href: '/docs/accounting/entries/payments/' },
+      { label: 'Entries', title: 'Settlement', description: 'Moving a merchant balance to a bank payout.', href: '/docs/accounting/entries/settlement/' },
+      { label: 'Entries', title: 'Disputes', description: 'Holding and releasing disputed funds.', href: '/docs/accounting/entries/disputes/' },
+      { label: 'Decision', title: 'ADR-0027', description: 'Why settlement runs in per-cycle batches.', href: '/docs/adr/0027-merchant-settlement-batches/' },
+      { label: 'Product', title: 'Reconciliation', description: 'Clearing payouts against the bank’s file.', href: '/product/reconciliation/' },
+    ],
+  }}
+>
+  <EntryTable
+    slot="visual"
+    title="Merchant payment with fee"
+    ref="E07"
+    href="/docs/accounting/entries/payments/"
+    lines={[
+      { account: '2010:cust-abebe', name: 'Customer wallet', type: 'Liability', dr: 10000 },
+      { account: '2030:merch-coffee', name: 'Merchant balance', type: 'Liability', cr: 9800 },
+      { account: '4010', name: 'Payment fee revenue', type: 'Revenue', cr: 200 },
+    ]}
+  />
+
+  <Section>
+    <Split>
+      <h2>The fee is part of the payment, not a second guess</h2>
+      <p>
+        When a customer pays a merchant, the amount to the merchant and the fee to you post in the same entry. There is no
+        window where the payment succeeded but the fee is still pending, and no way to charge a fee on a payment that
+        failed — because a half-posted entry does not exist.
+      </p>
+      <ul>
+        <li>Fee revenue (4010) is recognised only when it is earned, inside the entry.</li>
+        <li>Merchants are paid from their own balance (2030), apart from customer wallets.</li>
+        <li>A failed payment posts nothing — no fee, no balance change.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">Money in transit <span>always visible</span></div>
+        <ul>
+          {
+            transit.map((t) => (
+              <li>
+                <code>{t.tag}</code>
+                <span class="b">{t.body}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+
+  <Section>
+    <SectionHead title="What that buys you" lede="Each guarantee is kept by a numbered rule or a real entry. Follow any of them into the docs." />
+    <FeatureGrid items={guarantees} />
+  </Section>
+
+  <Section>
+    <SectionHead title="One cycle, three balanced steps" lede="Shown as the accounting docs book them. The build fails if any of them stops balancing." />
+    <div class="entries">
+      <EntryTable
+        compact
+        title="Settlement started"
+        ref="E15"
+        href="/docs/accounting/entries/settlement/"
+        lines={[
+          { account: '2030:merch-coffee', name: 'Merchant balance', type: 'Liability', dr: 9800 },
+          { account: '2040:stl-0001', name: 'Pending settlement', type: 'Liability', cr: 9800 },
+        ]}
+      />
+      <EntryTable
+        compact
+        title="Payout sent to bank"
+        ref="E15"
+        href="/docs/accounting/entries/settlement/"
+        lines={[
+          { account: '2040:stl-0001', name: 'Pending settlement', type: 'Liability', dr: 9800 },
+          { account: '1010', name: 'Bank: customer funds', type: 'Asset', cr: 9800 },
+        ]}
+      />
+      <EntryTable
+        compact
+        title="Funds disputed, held"
+        ref="E20"
+        href="/docs/accounting/entries/disputes/"
+        lines={[
+          { account: '2030:merch-coffee', name: 'Merchant balance', type: 'Liability', dr: 5000 },
+          { account: '2060:disp-0003', name: 'Disputed funds', type: 'Liability', cr: 5000 },
+        ]}
+      />
+    </div>
+  </Section>
+</MarketingPage>
+
+<style>
+  .stack {
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  .stack-h {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-weight: 600;
+  }
+  .stack-h span {
+    color: var(--mz-faint);
+    font-weight: 400;
+    font-size: 12.5px;
+  }
+  .stack ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stack li {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 14px;
+    align-items: baseline;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-size: 14px;
+  }
+  .stack li:last-child {
+    border-bottom: 0;
+  }
+  .stack li::before {
+    display: none;
+  }
+  .stack code {
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    color: var(--mz-muted);
+    white-space: nowrap;
+  }
+  .stack .b {
+    color: var(--mz-muted);
+  }
+  .entries {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+</style>

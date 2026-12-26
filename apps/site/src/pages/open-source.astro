@@ -1,0 +1,131 @@
+---
+/**
+ * Top-level page: open source and what it costs. Apache-2.0, self-hostable,
+ * public roadmap and evidence. Doubles as the "pricing" answer: the ledger is
+ * free; you pay only for the infrastructure you run it on.
+ */
+import MarketingPage from '../layouts/MarketingPage.astro';
+import Section from '../components/ui/Section.astro';
+import SectionHead from '../components/ui/SectionHead.astro';
+import Split from '../components/ui/Split.astro';
+import FeatureGrid from '../components/ui/FeatureGrid.astro';
+import type { Feature } from '../components/ui/types';
+import { repo } from '../data/site';
+
+const cost = [
+  { tag: 'The ledger', body: 'Free. Apache-2.0, self-hosted. No per-transaction fee to Mezgeb itself.' },
+  { tag: 'Your infra', body: 'A server and a PostgreSQL database — whatever you already run software on.' },
+  { tag: 'Lock-in', body: 'None. It is your database; the data and the schema are open.' },
+];
+
+const points: Feature[] = [
+  { icon: 'github', title: 'Apache-2.0', body: 'A permissive licence: use it commercially, modify it, run it yourself. No seat count, no usage tier.', meta: 'LICENSE', href: `${repo}/blob/main/LICENSE` },
+  { icon: 'check', title: 'Every claim has evidence', body: 'Each roadmap step closes only with committed evidence. Read the proof behind each exit gate for yourself.', meta: 'docs/evidence', href: '/docs/evidence/' },
+  { icon: 'balance', title: 'Public roadmap and decisions', body: 'The whole plan and every architectural decision (ADR) are in the open, with the reasoning intact.', meta: 'docs/roadmap', href: '/docs/roadmap/' },
+  { icon: 'lock', title: 'Security in the open', body: 'A published threat model, an ASVS self-assessment and a vulnerability disclosure policy.', meta: 'threat model', href: '/docs/threat-model/' },
+  { icon: 'plus', title: 'Built to be reviewed', body: 'A contributing guide, and specialist review is actively invited for accounting, security and the database.', meta: 'CONTRIBUTING', href: `${repo}/blob/main/CONTRIBUTING.md` },
+  { icon: 'offline', title: 'No lock-in', body: 'Standard parts — Rust and PostgreSQL. Your money data stays in a database you control.', meta: 'ADR-0001' },
+];
+---
+
+<MarketingPage
+  title="Open source · Mezgeb"
+  description="Mezgeb is open source under Apache-2.0: run it yourself, read every decision, and hold it to the evidence. The ledger is free; you pay only for the infrastructure you run it on."
+  hero={{
+    crumbs: [{ label: 'Open source' }],
+    badge: 'Open source · Apache-2.0',
+    title: 'Yours to run, yours to audit',
+    lede: 'Mezgeb is open source under Apache-2.0. Self-host it, read every decision behind it, and hold it to the evidence. There is no per-transaction fee to the ledger itself.',
+    primary: { label: 'View on GitHub', href: repo },
+    secondary: { label: 'Read the evidence', href: '/docs/evidence/' },
+  }}
+  related={{
+    items: [
+      { label: 'Docs', title: 'Roadmap', description: 'Every step, its exit gate and the evidence.', href: '/docs/roadmap/' },
+      { label: 'Docs', title: 'Evidence', description: 'Proof that each exit gate was actually met.', href: '/docs/evidence/' },
+      { label: 'Docs', title: 'Architecture', description: 'The design and the ten decisions behind it.', href: '/docs/architecture/' },
+      { label: 'Docs', title: 'Security', description: 'Threat model, assessment and disclosure.', href: '/docs/threat-model/' },
+      { label: 'Page', title: 'Why Mezgeb', description: 'What the project refuses to compromise on.', href: '/why/' },
+    ],
+  }}
+>
+  <Section>
+    <Split>
+      <h2>Free to run, yours to audit</h2>
+      <p>
+        A ledger is the most sensitive thing in a payment system. It should not be a black box you rent. Mezgeb is open
+        under a permissive licence, so you can run it on your own infrastructure, read every line and every decision, and
+        verify the books with the same tools we do.
+      </p>
+      <ul>
+        <li>Self-host it — no account with us, no per-transaction fee.</li>
+        <li>Read the reasoning: every decision is a committed ADR.</li>
+        <li>Verify independently: the verifier re-derives balances and re-walks the chain.</li>
+      </ul>
+      <div slot="visual" class="stack">
+        <div class="stack-h">What it costs</div>
+        <ul>
+          {
+            cost.map((c) => (
+              <li>
+                <code>{c.tag}</code>
+                <span class="b">{c.body}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </Split>
+  </Section>
+
+  <Section>
+    <SectionHead title="Open all the way down" lede="Not just the code — the plan, the decisions, the security work and the proof are all in the open." />
+    <FeatureGrid items={points} />
+  </Section>
+</MarketingPage>
+
+<style>
+  .stack {
+    overflow: hidden;
+    border: 1px solid var(--mz-line);
+    border-radius: 16px;
+    background: var(--mz-surface);
+    box-shadow: var(--mz-shadow);
+  }
+  .stack-h {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-weight: 600;
+  }
+  .stack ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stack li {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 14px;
+    align-items: baseline;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--mz-line);
+    font-size: 14px;
+  }
+  .stack li:last-child {
+    border-bottom: 0;
+  }
+  .stack li::before {
+    display: none;
+  }
+  .stack code {
+    font-family: var(--mz-mono);
+    font-size: 12.5px;
+    color: var(--mz-muted);
+    white-space: nowrap;
+  }
+  .stack .b {
+    color: var(--mz-muted);
+  }
+</style>
